@@ -81,6 +81,11 @@ main{padding-block:1.35rem 3.2rem}
 .day.is-today .num{position:relative}.day.is-today .num:after{content:"";position:absolute;top:2px;right:-8px;border-radius:50%;width:6px;height:6px;background:#ffb443}
 .day[aria-pressed=true].is-today .num:after{background:#b85814}
 .day-head{justify-content:space-between;gap:.65rem;flex-wrap:wrap;margin:1.5rem 0 .9rem}
+.day-summary{flex:1;min-width:0}
+html[data-mode=parent] .heading-count{flex-wrap:wrap}
+#edit-button{display:inline-flex;align-items:center;justify-content:center;gap:.48rem;flex:none;min-width:8.25rem;min-height:3.25rem;margin-inline-start:auto;padding:.55rem 1.05rem;font-size:1.08rem;font-weight:800;letter-spacing:-.02em;white-space:nowrap;box-shadow:0 2px 0 #103a32,0 3px 8px rgba(23,77,68,.18)}
+#edit-button svg{width:1.3rem;height:1.3rem;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#edit-button:hover{background:#0f3e35}
 .date-label{color:var(--muted);font-size:.9rem;font-weight:650;margin-bottom:.1rem}
 .day-head h2{font-size:clamp(1.4rem,3vw,1.75rem);line-height:1.32;letter-spacing:-.05em}
 .heading-count{display:flex;align-items:center;gap:.6rem}
@@ -226,7 +231,10 @@ html[data-screen=rooms] #book-main,html[data-screen=rooms] .mast-actions{display
   .wrap{width:calc(100% - 1.2rem)}.mast{position:static;backdrop-filter:none}.mast .wrap{gap:.32rem .4rem;min-height:3.65rem;padding-block:.5rem}.brand{font-size:1.02rem;gap:.4rem}.book-icon{width:1.35rem;height:1.6rem}.button{padding-inline:.68rem;font-size:.88rem}.controls{gap:.3rem}
   main{padding-top:.75rem;padding-bottom:calc(6.4rem + env(safe-area-inset-bottom))}
   .week{padding:.75rem .65rem .85rem;border-radius:1rem}.week-top{align-items:center;margin-bottom:.55rem;padding-inline:.15rem}.week h1,.week-nav .today{display:none}.month,.week-nav button{font-size:.86rem}.week-nav{gap:.24rem}.week-nav button{padding:.3rem .46rem;min-width:2.65rem;min-height:2.75rem}.days{gap:.22rem}.day{border-radius:.62rem;min-height:3.75rem}.day .num{font-size:1.18rem}.day .dow{font-size:.82rem}
-  .day-head{margin:1.1rem 0 .65rem}.day-head>div{width:100%}.heading-count{justify-content:space-between}.day-head h2{font-size:1.38rem}
+  html{scroll-padding-bottom:calc(5.25rem + env(safe-area-inset-bottom))}
+  #edit-button{min-width:7rem;min-height:3.125rem;padding:.5rem .75rem;font-size:1rem;gap:.35rem}
+  .day-head{margin:1.1rem 0 .65rem}.heading-count{justify-content:space-between}.day-head h2{font-size:1.38rem}
+  html[data-mode=parent] .heading-count{justify-content:flex-start;gap:.2rem .5rem}
   .scope{position:fixed;z-index:5;bottom:0;left:0;right:0;background:rgba(255,254,250,.96);backdrop-filter:blur(10px);border:0;border-top:1px solid var(--line);border-radius:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.32rem;padding:.45rem .65rem calc(.45rem + env(safe-area-inset-bottom));box-shadow:0 -4px 16px rgba(24,63,49,.09)}
   html[data-family] .scope{grid-template-columns:repeat(4,minmax(0,1fr))}
   .scope .chip{display:grid;justify-items:center;align-content:center;gap:.14rem;min-height:3.55rem;font-size:.86rem;line-height:1.2;padding:.28rem .1rem;white-space:nowrap}
@@ -248,7 +256,7 @@ html[data-screen=rooms] #book-main,html[data-screen=rooms] .mast-actions{display
 @media(max-width:375px){.quick-tool>span[aria-hidden]{display:none}.quick-tool{padding:.3rem .44rem}}
 @media(max-width:360px){.pair:has(select){grid-template-columns:1fr}.mast .wrap{flex-wrap:wrap}.week-nav button{font-size:.8rem;padding:.25rem .32rem;min-width:2.4rem}.day-head{align-items:flex-end}.brand{font-size:.98rem}:root[data-mode=parent] .mast .wrap{row-gap:.3rem}}
 @media(prefers-reduced-motion:reduce){button:active,.room-card:hover{transform:none}.room-alert:not([hidden]){animation:none}}
-@media print{body{background:#fff}main{padding:0}.mast .controls,.quick-tools,.mast-actions,.week,.scope,dialog,.toast,.room-share,.family-entry,.family-strip,.child-filter,.journal-actions,.pickup-check,#parent-notify{display:none!important}.wrap{width:100%}.sheet{box-shadow:none}.stage{break-inside:avoid}}
+@media print{body{background:#fff}main{padding:0}.mast .controls,.quick-tools,.mast-actions,.week,.scope,#edit-button,dialog,.toast,.room-share,.family-entry,.family-strip,.child-filter,.journal-actions,.pickup-check,#parent-notify{display:none!important}.wrap{width:100%}.sheet{box-shadow:none}.stage{break-inside:avoid}}
 .room-gate{display:none;width:min(100% - 2rem,26rem);margin:clamp(2rem,9vh,6rem) auto;padding:clamp(1.1rem,4vw,1.7rem);border:1px solid var(--line);border-radius:1.1rem;background:var(--paper);box-shadow:0 3px 14px #173c3110}
 html[data-screen=locked] .room-gate{display:block}html[data-screen=locked] #book-main,html[data-screen=locked] .mast-tools{display:none}
 .room-gate h1{font-size:clamp(1.55rem,6vw,2rem);margin:.4rem 0}.room-gate p{color:var(--muted);margin:.5rem 0 1rem}
@@ -308,7 +316,11 @@ html[data-screen=locked] .room-gate{display:block}html[data-screen=locked] #book
   <div id="days" class="days" role="group" aria-label="요일 선택"></div>
 </section>
 <p id="storage-warning" hidden></p>
-<div class="day-head"><div><p id="date-label" class="date-label"></p><div class="heading-count"><h2 id="day-heading">하루 순서</h2><strong id="counter" aria-live="polite"></strong></div></div><nav class="scope" aria-label="수첩 메뉴"><progress id="progress" aria-label="선택한 날짜의 규칙 확인"></progress><button class="chip" data-scope="all" aria-pressed="true"><svg class="chip-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6.5h11M9 12h11M9 17.5h11"/><circle cx="4.6" cy="6.5" r="1.2"/><circle cx="4.6" cy="12" r="1.2"/><circle cx="4.6" cy="17.5" r="1.2"/></svg><span>하루 전체</span></button><button class="chip" data-scope="rules" aria-pressed="false"><svg class="chip-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4.5"/><path d="M8 12.3l2.8 2.8 5.4-5.6"/></svg><span>규칙만</span></button><button class="chip jump-today" id="bar-today" type="button"><svg class="chip-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/><circle cx="12" cy="15.2" r="1.5"/></svg><span>오늘</span></button></nav></div>
+<div class="day-head">
+  <div class="day-summary"><p id="date-label" class="date-label"></p><div class="heading-count"><h2 id="day-heading">하루 순서</h2><strong id="counter" aria-live="polite"></strong></div></div>
+  <button id="edit-button" class="button primary" type="button" data-owner-only aria-haspopup="dialog" aria-controls="editor" hidden><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m14.6 5.4 4 4M3.5 20.5l4.8-1.1L20.1 7.6a2.1 2.1 0 0 0 0-3l-.7-.7a2.1 2.1 0 0 0-3 0L4.6 15.7z"/></svg><span>수첩입력</span></button>
+  <nav class="scope" aria-label="수첩 메뉴"><progress id="progress" aria-label="선택한 날짜의 규칙 확인"></progress><button class="chip" data-scope="all" aria-pressed="true"><svg class="chip-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6.5h11M9 12h11M9 17.5h11"/><circle cx="4.6" cy="6.5" r="1.2"/><circle cx="4.6" cy="12" r="1.2"/><circle cx="4.6" cy="17.5" r="1.2"/></svg><span>하루 전체</span></button><button class="chip" data-scope="rules" aria-pressed="false"><svg class="chip-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4.5"/><path d="M8 12.3l2.8 2.8 5.4-5.6"/></svg><span>규칙만</span></button><button class="chip jump-today" id="bar-today" type="button"><svg class="chip-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/><circle cx="12" cy="15.2" r="1.5"/></svg><span>오늘</span></button></nav>
+</div>
 <div id="schedule-focus" hidden><div class="child-filter" id="child-filter" role="group" aria-label="일정을 볼 아이"></div><section class="focus-panel" aria-labelledby="next-label"><div class="focus-head"><h3 id="next-label">다음 일정</h3><span id="next-when" class="next-when"></span></div><div id="next-lines" class="next-lines"></div></section></div>
 <section class="sheet" id="day-sheet" aria-labelledby="day-heading"><ol id="timeline" class="timeline"></ol></section>
 <section id="family-news" hidden data-family-runtime></section>
@@ -832,8 +844,8 @@ window.careReady=(async function installView() {
 })();
 </script>
 <dialog id="editor" data-owner-only aria-labelledby="edit-title"><form id="edit-form" novalidate>
-  <div class="editor-title"><h2 id="edit-title">수첩 편집</h2><button type="button" class="small-button" data-action="cancel">닫기</button></div>
-  <div class="edit-tabs" role="group" aria-label="편집 항목"><button type="button" class="chip" data-edit-tab="schedule" aria-pressed="true">요일별 일정</button><button type="button" class="chip" data-edit-tab="rules" aria-pressed="false">생활 규칙</button></div>
+  <div class="editor-title"><h2 id="edit-title">수첩입력</h2><button type="button" class="small-button" data-action="cancel">닫기</button></div>
+  <div class="edit-tabs" role="group" aria-label="입력 항목"><button type="button" class="chip" data-edit-tab="schedule" aria-pressed="true">요일별 일정</button><button type="button" class="chip" data-edit-tab="rules" aria-pressed="false">생활 규칙</button></div>
   <div id="edit-panel" class="edit-panel"></div><p id="edit-error" class="edit-error" role="alert" hidden></p>
   <div class="editor-foot"><button class="button" type="button" data-action="cancel">취소</button><button class="button primary" type="submit">수첩 저장</button></div>
 </form></dialog>
@@ -1112,8 +1124,10 @@ window.careReady.then(function installEditor() {
   });
   $('close-share').addEventListener('click',()=>share.close());
   share.addEventListener('close',()=>{file=null; opener?.focus();});
-  $('controls').innerHTML='<button class="button" id="edit-button" type="button">수첩 편집</button><button class="button primary" id="share-button" type="button">이모님께 공유</button>';
-  $('edit-button').addEventListener('click',event=>openEditor(event.currentTarget));
+  $('controls').innerHTML='<button class="button primary" id="share-button" type="button">이모님께 공유</button>';
+  const editButton=$('edit-button');
+  editButton.addEventListener('click',event=>openEditor(event.currentTarget));
+  editButton.hidden=false;
   $('share-button').addEventListener('click',event=>openShare(event.currentTarget));
 });
 </script>
