@@ -1,0 +1,760 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#174d44">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<link data-app-asset rel="manifest" href="./manifest.webmanifest">
+<link data-app-asset rel="apple-touch-icon" href="./icons/notebook-touch.png">
+<link data-app-asset rel="icon" type="image/png" href="./icons/notebook-192.png">
+<meta name="apple-mobile-web-app-title" content="돌봄수첩">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>우리집 돌봄수첩</title>
+<style>
+:root{color-scheme:light;--ink:#203d36;--muted:#566a62;--forest:#174d44;--accent:#c96536;--line:#d9e1d9;--paper:#fffefa;--mint:#e9f3eb;--bg:#f4f5ef;font-family:"Inter","Apple SD Gothic Neo","Malgun Gothic","Noto Sans CJK KR",system-ui,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-size:1rem;line-height:1.55;word-break:keep-all;overflow-wrap:anywhere}
+button,input,textarea,select{font:inherit;color:inherit}
+button,select,input[type=checkbox],label.rule{cursor:pointer}
+button{border:1px solid transparent;background:none}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid #c26714;outline-offset:3px}
+button:hover{filter:brightness(.96)}button:active{transform:translateY(1px)}
+button:disabled{cursor:default;opacity:.55}
+[hidden]{display:none!important}h1,h2,h3,h4,p{margin:0}
+.wrap{width:min(100% - 2rem,58rem);margin-inline:auto}
+.mast{border-bottom:1px solid var(--line);background:var(--paper)}
+.mast .wrap,.brand,.controls,.week-nav,.day-head,.scope,.editor-title,.editor-foot,.edit-tabs,.field-head,.class-head,.share-actions{display:flex;align-items:center}
+.mast .wrap{justify-content:space-between;gap:1rem;min-height:4.5rem;padding-block:.7rem}
+.brand{gap:.6rem;letter-spacing:-.055em;font-weight:800;font-size:1.2rem}
+.book-icon{position:relative;display:inline-block;flex:none;width:1.7rem;height:1.94rem;border-radius:4px 6px 6px 4px;background:var(--forest);box-shadow:inset 4px 0 #76a18c}
+.book-icon:before{content:"";position:absolute;left:8px;right:4px;top:7px;border-top:2px solid #f5e3b7}
+.book-icon:after{content:"";position:absolute;bottom:-2px;right:5px;border-left:3px solid #e49d5b;border-right:3px solid #e49d5b;border-bottom:3px solid transparent;height:5px}
+.controls,.week-nav,.edit-tabs,.share-actions{gap:.45rem;flex-wrap:wrap}
+.button,.week-nav button,.chip,.small-button{min-height:2.75rem;border-radius:.68rem;padding:.42rem .86rem;font-weight:650;font-size:.92rem}
+.button{background:#fffefa;border-color:#cbd8ce}
+.button.primary{background:var(--forest);color:white;border-color:var(--forest)}
+.button.danger,.small-button.danger{color:#8c392b}
+.owner-stamp{color:var(--muted);font-size:.88rem}
+main{padding-block:1.6rem 3rem}
+.week{position:relative;background:var(--forest);border-radius:1.25rem;color:#fffdf3;padding:1.3rem 1.6rem 1.45rem}
+.week-top{display:flex;align-items:center;justify-content:space-between;gap:.7rem;margin-bottom:1.05rem}
+.month{font-size:.9rem;color:#deeadf;font-weight:600}
+.week h1{font-size:clamp(1.55rem,3vw,2.15rem);font-weight:750;letter-spacing:-.055em;line-height:1.3}
+.week-nav button{color:#f8fff8;border-color:#63877a;background:transparent;padding-inline:.7rem;min-width:2.75rem}
+.week-nav .today{background:#e5f0df;color:#24473a;border-color:#e5f0df}
+.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:.4rem}
+.day{display:grid;justify-items:center;align-content:center;gap:.16rem;min-height:4.5rem;width:100%;padding:.35rem .1rem;border-radius:.75rem;color:#f8fcf1;background:#2b5e52}
+.day .dow{font-size:.87rem}.day .num{font-size:1.38rem;line-height:1.15;font-weight:720;font-variant-numeric:tabular-nums}
+.day[aria-pressed=true]{color:#2d3728;background:#ffdc9e;box-shadow:inset 0 -3px #e5ad62}
+.day.is-today .num{position:relative}.day.is-today .num:after{content:"";position:absolute;top:3px;right:-7px;border-radius:50%;width:5px;height:5px;background:currentColor}
+.day-head{justify-content:space-between;gap:.65rem;flex-wrap:wrap;margin:1.8rem 0 1rem}
+.date-label{color:var(--muted);font-size:.9rem;font-weight:650;margin-bottom:.12rem}
+.day-head h2{font-size:clamp(1.45rem,3vw,1.8rem);line-height:1.35;letter-spacing:-.055em}
+.scope{background:#e6ebe3;border:1px solid #d3dcd1;border-radius:.78rem;padding:.18rem;gap:.12rem}
+.chip{padding:.3rem .8rem;min-height:2.55rem;color:#4e655a;border-radius:.58rem}
+.chip[aria-pressed=true]{background:var(--paper);color:#193e32;box-shadow:0 1px 4px #203c3520}
+.sheet{background:var(--paper);border:1px solid var(--line);border-radius:1.12rem;overflow:hidden;box-shadow:0 2px 7px #263e3410}
+.progress{display:flex;align-items:center;gap:.7rem;padding:.8rem 1.25rem;background:#edf3e9;border-bottom:1px solid #dbe6d7;font-size:.9rem}
+.progress strong{font-variant-numeric:tabular-nums}
+progress{margin-left:auto;width:6.5rem;height:.42rem;border:0;border-radius:2rem;background:#cbd9cc;color:var(--forest);appearance:none;overflow:hidden}
+progress::-webkit-progress-bar{background:#cbd9cc}progress::-webkit-progress-value{background:var(--forest);border-radius:2rem}progress::-moz-progress-bar{background:var(--forest)}
+.timeline{margin:0;list-style:none;padding:.15rem 1.25rem .3rem}
+.stage{display:grid;grid-template-columns:2.6rem 8rem minmax(0,1fr);gap:.8rem;align-items:start;position:relative;padding:1.12rem 0}
+.stage+.stage{border-top:1px solid #e4e9e1}
+.stage-icon{width:2.5rem;height:2.5rem;display:grid;place-items:center;font-size:1.3rem;border-radius:.8rem;background:#f7e9cc}
+.stage[data-step=drop] .stage-icon{background:#e5edf2}.stage[data-step=pickup] .stage-icon{background:#f6e4d8}.stage[data-step=class] .stage-icon{background:#ece8f4}.stage[data-step=bath] .stage-icon{background:#dcefeb}
+.stage-name{font-size:1.06rem;line-height:1.4;letter-spacing:-.035em;align-self:start;padding-top:.45rem}
+.stage-body{min-width:0}.stage-body>*+*{margin-top:.45rem}
+.rule{position:relative;display:flex;align-items:flex-start;gap:.7rem;background:#f7f8f2;border:1px solid #dce3d7;border-radius:.76rem;padding:.68rem .8rem;font-size:1rem;line-height:1.5}
+.rule input{flex:none;width:1.3rem;height:1.3rem;margin:.13rem 0 0;accent-color:var(--forest)}
+.rule:has(input:checked){background:var(--mint);border-color:#99bba3}
+.rule small{display:block;font-size:.85rem;color:var(--muted);margin-top:.18rem}
+.event-list{list-style:none;margin:0;padding:0;display:grid;gap:.38rem}
+.event{min-height:2.15rem;display:flex;align-items:baseline;gap:.6rem;flex-wrap:wrap}
+.name-tag{border-radius:.45rem;font-size:.88rem;color:#335648;background:#e6efe5;padding:.13rem .55rem;font-weight:650}
+.tone-1{background:#f8e8db;color:#754b33}.tone-2{background:#e8e8f6;color:#4d4a72}
+.clock{font-size:1.05rem;line-height:1.25;font-weight:700;font-variant-numeric:tabular-nums}
+.faint,.empty{color:var(--muted);font-size:.94rem}.empty{padding:.3rem 0}
+.fallback{margin:1rem 0;padding:1rem;background:var(--paper);border-radius:1rem}
+#storage-warning{background:#fff0d4;color:#644821;border-radius:.6rem;padding:.65rem .85rem;margin:.6rem 0}
+dialog{color:var(--ink);width:min(38rem,calc(100% - 1.4rem));max-height:90vh;max-height:90dvh;padding:0;border:1px solid #cfdbcf;border-radius:1.1rem;background:var(--paper);box-shadow:0 12px 60px #0e2e3638;overflow:auto}
+dialog::backdrop{background:#17392d65}
+#editor{overflow:hidden}
+#edit-form{display:flex;flex-direction:column;max-height:calc(90vh - 2px);max-height:calc(90dvh - 2px)}
+#edit-panel{min-height:0;overflow-y:auto;overscroll-behavior:contain}
+#edit-form>.editor-title,#edit-form>.edit-tabs,#edit-form>.editor-foot,#edit-error{flex:none}
+.editor-title,.editor-foot{background:var(--paper);padding:1rem 1.2rem;justify-content:space-between;gap:.65rem}
+.editor-title{border-bottom:1px solid var(--line)}.editor-title h2{font-size:1.25rem;letter-spacing:-.04em}
+.editor-foot{border-top:1px solid var(--line);justify-content:flex-end}
+.edit-tabs{padding:.8rem 1.2rem 0}.edit-panel,.share-body{padding:1rem 1.2rem}.share-body p{margin-bottom:.85rem}
+.small-button{border-color:var(--line);background:var(--paper);min-height:2.6rem;padding:.3rem .65rem}
+fieldset{min-width:0;margin:.85rem 0;border:1px solid var(--line);border-radius:.8rem;padding:.8rem}
+legend{padding:0 .3rem;font-weight:700}
+.field{display:grid;align-content:start;gap:.28rem;min-width:0;font-size:.9rem;font-weight:620}
+.field input,.field select,.field textarea{width:100%;min-width:0;padding:.49rem .55rem;border:1px solid #b3c3b6;background:white;border-radius:.5rem;font-size:1rem;line-height:1.45}
+.field select{appearance:none;padding-right:1.7rem;background-image:linear-gradient(45deg,transparent 50%,#456656 50%),linear-gradient(135deg,#456656 50%,transparent 50%);background-position:calc(100% - 15px) 52%,calc(100% - 10px) 52%;background-size:5px 5px;background-repeat:no-repeat}
+.field input[type=time]{min-height:2.6rem}
+.field textarea{resize:vertical;min-height:4rem}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.65rem;margin:.65rem 0}
+.inline-check{display:flex;align-items:center;gap:.45rem;min-height:2.6rem;font-size:.9rem}
+.inline-check input{accent-color:var(--forest);width:1.12rem;height:1.12rem}
+.field-head,.class-head{justify-content:space-between;gap:.5rem}.field-head .field{flex:1}
+.class-head{margin:.65rem 0 .35rem}.class-head h4{font-size:1rem}
+.lesson-fields{margin:.55rem 0;padding:.65rem;border-radius:.6rem;background:#f0f3ec}
+.edit-panel>.field{margin-bottom:.7rem}
+.edit-note{color:var(--muted);font-size:.9rem}
+.edit-error{color:#923e25;font-size:.94rem;margin:0 1.2rem .6rem}
+.toast{position:fixed;z-index:3;bottom:max(1rem,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 2rem);background:#193f35;color:#fff;padding:.65rem 1rem;border-radius:.7rem;box-shadow:0 4px 16px #1f3b3325}
+.toast:empty{display:none}
+@media(max-width:600px){.wrap{width:calc(100% - 1.2rem)}.mast .wrap{gap:.4rem;min-height:3.75rem}.brand{font-size:1.02rem;gap:.4rem}.book-icon{width:1.35rem;height:1.65rem}.button{padding-inline:.62rem;font-size:.87rem}.controls{gap:.28rem}main{padding-top:.75rem}.week{padding:1rem .65rem;border-radius:.95rem}.week-top{align-items:flex-start;gap:.4rem;padding-inline:.15rem}.week h1{font-size:1.38rem}.month,.week-nav button{font-size:.86rem}.week-nav{gap:.22rem}.week-nav button{padding:.3rem .42rem;min-width:2.65rem}.days{gap:.22rem}.day{border-radius:.5rem;min-height:3.62rem}.day .num{font-size:1.14rem}.day .dow{font-size:.84rem}.day-head{margin:1.15rem 0 .65rem}.chip{padding:.25rem .55rem;font-size:.86rem}.timeline{padding:0 .8rem}.stage{grid-template-columns:2.15rem minmax(0,1fr);gap:.3rem .58rem;padding:.8rem 0}.stage-icon{width:2.1rem;height:2.1rem;font-size:1.14rem}.stage-name{padding-top:.28rem}.stage-body{grid-column:2}.progress{padding:.68rem .85rem}.rule{padding:.58rem .63rem}.day-head h2{font-size:1.4rem}.owner-stamp{font-size:.8rem}.editor-title,.editor-foot,.edit-panel,.share-body{padding:.8rem}.edit-tabs{padding:.7rem .8rem 0}}
+@media(max-width:360px){.mast .wrap{flex-wrap:wrap}.week-nav button{font-size:.8rem;padding:.25rem .32rem;min-width:2.4rem}.stage-body{grid-column:1/-1}.day-head{align-items:flex-end}.brand{font-size:.98rem}}
+@media print{body{background:white}main{padding:0}.mast .controls,.week,.scope,dialog,.toast{display:none!important}.wrap{width:100%}.sheet{box-shadow:none}.stage{break-inside:avoid}}
+.manual-link{font-size:.94rem;font-weight:650;color:var(--forest);text-underline-offset:.2em}.manual-foot{margin:.95rem .2rem}.share-address{margin:.8rem 0}.share-address input{font-family:inherit}.share-status{min-height:1.4em;margin-top:.7rem;color:var(--forest);font-size:.92rem}
+.app-tools{display:flex;flex-wrap:wrap;align-items:center;gap:.3rem .7rem;margin:0 0 .7rem}.app-tools button,.app-tools a{min-height:2.6rem;display:inline-flex;align-items:center;padding:.35rem .6rem}.app-tools button{border-radius:.55rem;background:#e2eadf;font-weight:650;font-size:.92rem}.install-body h3{margin:.8rem 0 .2rem;font-size:1rem}.install-body p{margin-bottom:.65rem}
+</style>
+</head>
+<body>
+<header class="mast"><div class="wrap"><div class="brand"><span class="book-icon" aria-hidden="true"></span>우리집 돌봄수첩</div><div id="controls" class="controls"></div></div></header>
+<main class="wrap">
+<nav class="app-tools" aria-label="수첩 도구"><button type="button" id="install-button" data-install-ui hidden>앱 설치</button><button type="button" id="import-button" data-install-ui hidden>받은 링크 열기</button><a class="manual-link" id="help-link" href="https://kim30707.github.io/haru-care-notebook/guide.pdf" target="_blank" rel="noopener noreferrer">사용설명서 (PDF)</a></nav>
+<section class="week" aria-label="돌봄 달력">
+  <div class="week-top"><div><p id="month" class="month"></p><h1 id="week-heading">이번 주 일정</h1></div><nav class="week-nav" aria-label="주 이동"><button type="button" data-move="-7">지난주</button><button type="button" class="today" data-move="today">오늘</button><button type="button" data-move="7">다음 주</button></nav></div>
+  <div id="days" class="days" role="group" aria-label="요일 선택"></div>
+</section>
+<p id="storage-warning" hidden></p>
+<div class="day-head"><div><p id="date-label" class="date-label"></p><h2 id="day-heading">하루 순서</h2></div><div class="scope" role="group" aria-label="일정 표시"><button class="chip" data-scope="all" aria-pressed="true">하루 전체</button><button class="chip" data-scope="rules" aria-pressed="false">규칙만</button></div></div>
+<section class="sheet" aria-labelledby="day-heading"><div class="progress"><strong id="counter" aria-live="polite"></strong><progress id="progress" aria-label="선택한 날짜의 규칙 확인"></progress></div><ol id="timeline" class="timeline"></ol></section>
+<noscript id="fallback"><div class="fallback">날짜를 선택하고 체크를 저장하려면 이 파일을 웹 브라우저에서 열어 주세요.</div></noscript>
+</main>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<script id="seed" type="application/json">{"viewer":false,"book":null}</script>
+<script id="share-format">
+(function installShareFormat() {
+  'use strict';
+  const home='https://kim30707.github.io/haru-care-notebook/';
+  const limit=1024*1024;
+  const text=value=>typeof value==='string';
+  const object=value=>value!==null && typeof value==='object' && !Array.isArray(value);
+  const id=value=>text(value) && /^[a-zA-Z0-9_-]+$/.test(value);
+  const clock=value=>value==='' || (text(value) && /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(value));
+  const lesson=value=>object(value) && text(value.name) && clock(value.start) && clock(value.end);
+  function schedule(value) {
+    return object(value) && typeof value.off==='boolean' && typeof value.noClass==='boolean' &&
+      clock(value.drop) && clock(value.pickup) && Array.isArray(value.lessons) && value.lessons.every(lesson);
+  }
+  function validSharedBook(book) {
+    if (!object(book) || book.version!==1 || !id(book.id) || !Array.isArray(book.children) || !book.children.length || !Array.isArray(book.rules)) return false;
+    const children=book.children.every(child=>object(child) && id(child.id) && text(child.name) && object(child.week) &&
+      Object.entries(child.week).every(([key,day])=>/^[0-6]$/.test(key) && schedule(day)));
+    const stages=['morning','drop','pickup','class','bath'], periods=['attendance','all','weekdays','weekend'];
+    const rules=book.rules.every(rule=>object(rule) && id(rule.id) && Number.isSafeInteger(rule.revision) && rule.revision>=1 &&
+      stages.includes(rule.stage) && periods.includes(rule.period) && text(rule.text));
+    return children && rules && new Set(book.children.map(c=>c.id)).size===book.children.length && new Set(book.rules.map(r=>r.id)).size===book.rules.length;
+  }
+  function snapshot(book,savedOn) {
+    const children=book.children.map(child=>{
+      const week={};
+      for (const [key,day] of Object.entries(child.week)) {
+        if (!day.off && !day.noClass && !day.drop && !day.pickup && !day.lessons?.length) continue;
+        week[key]={off:!!day.off,noClass:!!day.noClass,drop:day.off?'':day.drop||'',pickup:day.off?'':day.pickup||'',
+          lessons:day.noClass?[]:(day.lessons||[]).map(({name,start,end})=>({name,start,end}))};
+      }
+      return {id:child.id,name:child.name,week};
+    });
+    const rules=book.rules.map(({id,revision,stage,period,text})=>({id,revision,stage,period,text}));
+    return {viewer:true,savedOn,book:{version:1,id:book.id,children,rules}};
+  }
+  function base64url(bytes) {
+    let raw='';
+    for (let i=0;i<bytes.length;i+=8192) raw+=String.fromCharCode(...bytes.subarray(i,i+8192));
+    return btoa(raw).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+  }
+  async function pack(data) {
+    const bytes=new TextEncoder().encode(JSON.stringify(data));
+    if (bytes.length>limit) throw Error('file required');
+    let payload=bytes, mode='r';
+    if (typeof CompressionStream==='function') {
+      try {
+        const stream=new Blob([bytes]).stream().pipeThrough(new CompressionStream('gzip'));
+        const zipped=new Uint8Array(await new Response(stream).arrayBuffer());
+        if (zipped.length<bytes.length) { payload=zipped; mode='z'; }
+      } catch { /* The uncompressed link works with the same reader. */ }
+    }
+    return home+'#care=1'+mode+'.'+base64url(payload);
+  }
+  async function unpack(fragment) {
+    if (fragment.length>Math.ceil(limit*4/3)+16) throw Error('link too large');
+    const match=/^#care=1([rz])\.([A-Za-z0-9_-]+)$/.exec(fragment);
+    if (!match) throw Error('incomplete link');
+    const binary=atob(match[2].replace(/-/g,'+').replace(/_/g,'/'));
+    let bytes=Uint8Array.from(binary,c=>c.charCodeAt(0));
+    if (match[1]==='z') {
+      const reader=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip')).getReader();
+      const parts=[]; let length=0;
+      while (true) {
+        const {value,done}=await reader.read();
+        if (done) break;
+        length+=value.length;
+        if (length>limit) { await reader.cancel(); throw Error('link too large'); }
+        parts.push(value);
+      }
+      bytes=new Uint8Array(await new Blob(parts).arrayBuffer());
+    }
+    const data=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));
+    if (!object(data) || data.viewer!==true || !validSharedBook(data.book) || !text(data.savedOn) ||
+      !/^\d{4}-\d{2}-\d{2}$/.test(data.savedOn) || new Date(data.savedOn+'T12:00:00Z').toISOString().slice(0,10)!==data.savedOn) throw Error('unrecognized notebook');
+    return data;
+  }
+  window.careShare={home,snapshot,pack,unpack,validSharedBook};
+})();
+</script>
+<script id="view-script">
+window.careReady=(async function installView() {
+  'use strict';
+  let seed = JSON.parse(document.getElementById('seed').textContent);
+  const OWNER_KEY = 'kr.harucare.notebook.v1';
+  const VIEWER_KEY=OWNER_KEY+'.last-viewer';
+  const ROLE_KEY=OWNER_KEY+'.app-role';
+  const days = ['월','화','수','목','금','토','일'];
+  const stages = [
+    {id:'morning', label:'아침 준비', icon:'☀️'},
+    {id:'drop', label:'등원', icon:'🎒'},
+    {id:'pickup', label:'하원', icon:'🏡'},
+    {id:'class', label:'방과 후 수업', icon:'📚'},
+    {id:'bath', label:'샤워 시간', icon:'🫧'}
+  ];
+  const periods = {all:'매일', attendance:'등원하는 날', weekdays:'평일', weekend:'주말'};
+  const sessionValues = new Map();
+  const $ = id => document.getElementById(id);
+  const escape = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+  const makeId = () => globalThis.crypto?.randomUUID?.() ?? Date.now().toString(36) + Math.random().toString(36).slice(2);
+  const freshSchedule = () => ({drop:'',pickup:'',off:false,noClass:false,lessons:[]});
+  const newChild = name => ({id:makeId(), name, week:{}});
+  const defaults = () => ({
+    version:1, id:makeId(), children:[newChild('첫째'),newChild('둘째')],
+    rules:[
+      {id:'tv-morning',revision:1,stage:'morning',period:'attendance',text:'등원 준비를 다 마친 아이는 집에서 출발하기 전까지 TV를 볼 수 있어요.'},
+      {id:'tv-shower',revision:1,stage:'bath',period:'weekdays',text:'한 아이가 샤워하는 동안 다른 아이는 TV를 볼 수 있어요.'}
+    ]
+  });
+  function storageWarning(message) {
+    $('storage-warning').textContent = message;
+    $('storage-warning').hidden = false;
+  }
+  const storageMessage = '이 환경에서는 기록이 창을 닫으면 사라질 수 있어요. 같은 기기의 웹 브라우저에서 열어 주세요.';
+  function read(key) {
+    if (sessionValues.has(key)) return sessionValues.get(key);
+    try { return localStorage.getItem(key); }
+    catch { storageWarning(storageMessage); return null; }
+  }
+  function write(key, value) {
+    try {
+      if (value === null) localStorage.removeItem(key);
+      else localStorage.setItem(key,value);
+      sessionValues.delete(key);
+      return true;
+    } catch {
+      sessionValues.set(key,value);
+      storageWarning(storageMessage);
+      return false;
+    }
+  }
+  function parseBook(raw) {
+    if (!raw) return null;
+    try {
+      const data = JSON.parse(raw);
+      if (data?.version === 1 && typeof data.id === 'string' && Array.isArray(data.children) && Array.isArray(data.rules) &&
+        data.children.every(child => typeof child?.name === 'string' && typeof child.id === 'string' && child.week && typeof child.week === 'object') &&
+        data.rules.every(rule => typeof rule?.id === 'string' && typeof rule.text === 'string' && stages.some(stage => stage.id === rule.stage) && Object.hasOwn(periods,rule.period))) return data;
+    } catch { /* Keep the saved original until the owner chooses to save. */ }
+    storageWarning('저장된 수첩을 읽지 못해 기본 화면을 열었어요. 편집에서 새로 저장할 수 있어요.');
+    return null;
+  }
+  window.addEventListener('hashchange',()=>location.reload());
+  const fragment=location.hash;
+  const query=new URLSearchParams(location.search);
+  const onWeb=location.protocol==='https:'||location.protocol==='http:';
+  const openedAsApp=query.get('app')==='1'||matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+  const restore=onWeb && !fragment && !seed.viewer && query.get('edit')!=='1' && openedAsApp;
+  const lastRole=restore ? read(ROLE_KEY) : null;
+  const resumeOwner=restore && (lastRole==='parent'||(!lastRole && location.hostname.endsWith('.chatgpt.site')));
+  if (restore && !resumeOwner) {
+    try {
+      const last=JSON.parse(read(VIEWER_KEY));
+      if (last?.viewer && window.careShare.validSharedBook(last.book) && /^\d{4}-\d{2}-\d{2}$/.test(last.savedOn)) seed=last;
+    } catch { /* A fresh installation can open the received link from the toolbar. */ }
+  }
+  const githubViewer=location.hostname.endsWith('.github.io') && query.get('edit')!=='1' && !resumeOwner;
+  if (!seed.viewer && (fragment || githubViewer || (restore && !resumeOwner))) {
+    if (!fragment || fragment==='#care=basic') {
+      const basic=defaults(); basic.id='haru-basic-v1';
+      seed={viewer:true,basic:true,book:basic};
+    } else {
+      try { seed=await window.careShare.unpack(fragment); }
+      catch {
+        document.querySelectorAll('.week,.day-head,.sheet').forEach(node=>node.hidden=true);
+        storageWarning('공유 링크를 열 수 없어요. 주소 전체를 브라우저에서 다시 열거나 부모님께 이모님용 파일을 요청해 주세요.');
+        document.title='공유 링크 확인 · 우리집 돌봄수첩';
+        return;
+      }
+    }
+  }
+  document.documentElement.dataset.mode=seed.viewer?'viewer':'parent';
+  if (onWeb) {
+    write(ROLE_KEY,seed.viewer?'viewer':'parent');
+    if (fragment && seed.viewer && !seed.basic) write(VIEWER_KEY,JSON.stringify(seed));
+  }
+  let book;
+  if (seed.viewer) book = seed.book;
+  else {
+    const raw = read(OWNER_KEY);
+    book = parseBook(raw) ?? defaults();
+    if (raw === null) write(OWNER_KEY,JSON.stringify(book));
+  }
+  const seoul = new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit'});
+  function today() {
+    const parts = Object.fromEntries(seoul.formatToParts(new Date()).map(p => [p.type,p.value]));
+    return `${parts.year}-${parts.month}-${parts.day}`;
+  }
+  const asDate = key => new Date(key + 'T12:00:00Z');
+  const iso = date => date.toISOString().slice(0,10);
+  const add = (key, daysToAdd) => { const date=asDate(key); date.setUTCDate(date.getUTCDate()+daysToAdd); return iso(date); };
+  const weekday = key => (asDate(key).getUTCDay()+6)%7;
+  const monday = key => add(key,-weekday(key));
+  const monthDay = key => `${asDate(key).getUTCMonth()+1}월 ${asDate(key).getUTCDate()}일`;
+  function activeRules(day, data=book) {
+    return data.rules.filter(rule => {
+      if (rule.period === 'attendance') return data.children.some(child => !child.week[day]?.off);
+      if (rule.period === 'all') return true;
+      return rule.period === 'weekdays' ? day < 5 : day >= 5;
+    });
+  }
+  let lastToday = today();
+  let selected = lastToday;
+  let scope = 'all';
+  function checkKey(rule) {
+    return [OWNER_KEY, seed.viewer?'viewer':'parent',book.id,selected,rule.id,rule.revision].join('.');
+  }
+  function ruleRow(rule) {
+    const checked = read(checkKey(rule)) === '1' ? ' checked' : '';
+    return `<label class="rule"><input type="checkbox" data-rule="${escape(rule.id)}"${checked}><span>${escape(rule.text)}<small>${periods[rule.period]} 적용</small></span></label>`;
+  }
+  function eventsFor(data,day,stage) {
+    const events=[];
+    data.children.forEach((child,index) => {
+      const schedule=child.week[day] ?? freshSchedule();
+      const base={name:child.name,index,at:'',until:'',title:'',status:''};
+      if (stage === 'class') {
+        if (schedule.noClass) events.push({...base,status:'수업 없음'});
+        else if (!schedule.lessons?.length) events.push({...base,status:'수업 미입력'});
+        else for (const lesson of schedule.lessons) events.push({...base,at:lesson.start,until:lesson.end,title:lesson.name,status:lesson.start?'':'시간 미입력'});
+      } else if (schedule.off) events.push({...base,status:'등·하원 없음'});
+      else events.push({...base,at:schedule[stage] || '',status:schedule[stage] ? '' : '시간 미입력'});
+    });
+    return events.sort((a,b) => (a.at || '99').localeCompare(b.at || '99') || a.index-b.index);
+  }
+  function eventList(data,day,stage) {
+    return `<ul class="event-list">${eventsFor(data,day,stage).map(item => {
+      const when=item.at ? `<span class="clock">${escape(item.at)}${item.until?' – '+escape(item.until):''}</span>` : '';
+      return `<li class="event"><span class="name-tag tone-${item.index%3}">${escape(item.name)}</span>${when}${item.title?`<span>${escape(item.title)}</span>`:''}${item.status?`<span class="faint">${escape(item.status)}</span>`:''}</li>`;
+    }).join('')}</ul>`;
+  }
+  function renderWeek() {
+    const first=monday(selected), last=add(first,6), currentWeek=monday(lastToday);
+    const firstYear=asDate(first).getUTCFullYear(), lastYear=asDate(last).getUTCFullYear();
+    const firstMonth=asDate(first).getUTCMonth(), lastMonth=asDate(last).getUTCMonth();
+    let range = firstYear+'년 '+monthDay(first)+' – ';
+    if (firstYear !== lastYear) range+=lastYear+'년 ';
+    range+=firstMonth===lastMonth ? asDate(last).getUTCDate()+'일' : monthDay(last);
+    $('month').textContent=range;
+    $('week-heading').textContent=first===currentWeek?'이번 주 일정':'주간 일정';
+    $('days').innerHTML=days.map((name,index) => {
+      const key=add(first,index), isToday=key===lastToday;
+      return `<button type="button" class="day${isToday?' is-today':''}" data-date="${key}" aria-label="${monthDay(key)} ${name}요일${isToday?', 오늘':''}" aria-pressed="${key===selected}"${isToday?' aria-current="date"':''}><span class="dow">${name}</span><span class="num">${asDate(key).getUTCDate()}</span></button>`;
+    }).join('');
+  }
+  function renderProgress() {
+    const rules=activeRules(weekday(selected)), count=rules.filter(rule => read(checkKey(rule))==='1').length;
+    $('counter').textContent=`규칙 ${rules.length}개 중 ${count}개 확인`;
+    $('progress').max=Math.max(1,rules.length);
+    $('progress').value=count;
+  }
+  function render() {
+    renderWeek();
+    const day=weekday(selected), rules=activeRules(day);
+    $('date-label').textContent=(selected===lastToday?'오늘 · ':'')+monthDay(selected);
+    $('day-heading').textContent=days[day]+'요일 '+(scope==='rules'?'생활 규칙':'하루 순서');
+    document.querySelectorAll('[data-scope]').forEach(button => button.setAttribute('aria-pressed',String(scope===button.dataset.scope)));
+    const rows=stages.map(stage => {
+      const matching=rules.filter(rule => rule.stage===stage.id);
+      const hasEvents=scope==='all' && ['drop','pickup','class'].includes(stage.id);
+      if (!matching.length && !hasEvents) return '';
+      const content=(hasEvents?eventList(book,day,stage.id):'')+matching.map(ruleRow).join('');
+      return `<li class="stage" data-step="${stage.id}"><span class="stage-icon" aria-hidden="true">${stage.icon}</span><h3 class="stage-name">${stage.label}</h3><div class="stage-body">${content}</div></li>`;
+    }).join('');
+    $('timeline').innerHTML=rows || '<li class="empty">이 요일에 등록된 규칙이 없어요.</li>';
+    renderProgress();
+  }
+  document.querySelector('.week').addEventListener('click',event => {
+    const button=event.target.closest('button');
+    if (!button) return;
+    if (button.dataset.date) selected=button.dataset.date;
+    else if (button.dataset.move) selected=button.dataset.move==='today'?today():add(selected,Number(button.dataset.move));
+    render();
+    if (button.dataset.date) document.querySelector(`[data-date="${selected}"]`)?.focus({preventScroll:true});
+  });
+  document.querySelector('.scope').addEventListener('click',event => {
+    const button=event.target.closest('[data-scope]');
+    if (button) { scope=button.dataset.scope; render(); }
+  });
+  $('timeline').addEventListener('change',event => {
+    const input=event.target.closest('input[data-rule]');
+    if (!input) return;
+    const rule=activeRules(weekday(selected)).find(item=>item.id===input.dataset.rule);
+    if (rule) { write(checkKey(rule),input.checked?'1':null); renderProgress(); }
+  });
+  let toastTimer;
+  function toast(text) {
+    clearTimeout(toastTimer); $('toast').textContent=text;
+    toastTimer=setTimeout(()=>{$('toast').textContent='';},4000);
+  }
+  function checkDate() {
+    const now=today();
+    if (now===lastToday) return;
+    if (selected===lastToday) selected=now;
+    lastToday=now; render();
+  }
+  window.addEventListener('storage',event => {
+    if (!seed.viewer && event.key===OWNER_KEY && event.newValue) {
+      const updated=parseBook(event.newValue);
+      if (updated) { book=updated; render(); }
+    } else if (event.key?.startsWith(OWNER_KEY+'.')) render();
+  });
+  document.addEventListener('visibilitychange',()=>{ if (!document.hidden) checkDate(); });
+  setInterval(checkDate,60000);
+  if (seed.viewer) {
+    document.title='이모님용 우리집 돌봄수첩';
+    const stamp=seed.basic?'기본 수첩':monthDay(seed.savedOn)+' 저장본';
+    $('controls').innerHTML=`<span class="owner-stamp">${escape(stamp)} · 이모님용</span>`;
+  }
+  if (!seed.viewer) window.care = {
+    $,escape,makeId,freshSchedule,newChild,days,stages,periods,weekday,today,activeRules,eventList,toast,
+    get book() { return book; }, get selected() { return selected; },
+    currentSaved() { return read(OWNER_KEY); },
+    save(next) { book=next; const persisted=write(OWNER_KEY,JSON.stringify(next)); render(); return persisted; }
+  };
+  render();
+})();
+</script>
+<dialog id="editor" data-owner-only aria-labelledby="edit-title"><form id="edit-form" novalidate>
+  <div class="editor-title"><h2 id="edit-title">수첩 편집</h2><button type="button" class="small-button" data-action="cancel">닫기</button></div>
+  <div class="edit-tabs" role="group" aria-label="편집 항목"><button type="button" class="chip" data-edit-tab="schedule" aria-pressed="true">요일별 일정</button><button type="button" class="chip" data-edit-tab="rules" aria-pressed="false">생활 규칙</button></div>
+  <div id="edit-panel" class="edit-panel"></div><p id="edit-error" class="edit-error" role="alert" hidden></p>
+  <div class="editor-foot"><button class="button" type="button" data-action="cancel">취소</button><button class="button primary" type="submit">수첩 저장</button></div>
+</form></dialog>
+<dialog id="share" data-owner-only aria-labelledby="share-title"><div class="editor-title"><h2 id="share-title">이모님께 공유</h2><button id="close-share" class="small-button" type="button">닫기</button></div>
+<div class="share-body"><p>링크를 받은 사람은 지금 저장된 일정과 규칙을 볼 수 있어요. 이모님과의 대화방에 보내 주세요.</p>
+<label class="field share-address">이모님용 링크<input type="text" id="share-url" readonly spellcheck="false"></label>
+<div class="share-actions"><button class="button primary" id="copy-link" type="button" disabled>링크 복사</button><button class="button" id="send-link" type="button" hidden>링크 공유</button></div>
+<p id="share-status" class="share-status" role="status"></p>
+<p class="edit-note">일정을 바꾸면 새 링크를 보내 주세요. 날짜별 체크는 이모님이 열어 본 브라우저에 저장돼요.</p>
+<details><summary>파일로 전달</summary><p class="edit-note">파일을 브라우저에서 열면 오프라인에서도 수첩을 볼 수 있어요.</p>
+<div class="share-actions"><button class="button" id="save-file" type="button">파일 저장</button><button class="button" id="native-share" type="button" hidden>파일 공유</button></div></details>
+<p id="share-error" class="edit-error" role="alert" hidden></p></div></dialog>
+<script data-owner-only>
+window.careReady.then(function installEditor() {
+  'use strict';
+  const c=window.care;
+  if (!c) return;
+  const {$,escape:e}=c;
+  let draft, base, editingDay, tab, opener;
+  const editor=$('editor'), share=$('share');
+  const option=(value,label,current) => `<option value="${e(value)}"${String(value)===String(current)?' selected':''}>${e(label)}</option>`;
+  const same=(a,b) => JSON.stringify(a)===JSON.stringify(b);
+  function schedule(child,day) {
+    return child.week[day] ?? (child.week[day]=c.freshSchedule());
+  }
+  function field(label,type,attrs,value,extra='') {
+    return `<label class="field">${label}<input type="${type}" ${attrs} value="${e(value)}" ${extra}></label>`;
+  }
+  function setError(message) {
+    $('edit-error').textContent=message;
+    $('edit-error').hidden=!message;
+    if (message) $('edit-error').scrollIntoView({block:'nearest'});
+  }
+  function schedulePanel() {
+    const dayOptions=c.days.map((day,i)=>option(i,day+'요일',editingDay)).join('');
+    return `<label class="field">매주 반복할 요일<select id="edit-day">${dayOptions}</select></label>`+draft.children.map((child,i)=>{
+      const s=schedule(child,editingDay), attr=`data-child="${i}"`;
+      const lessons=s.lessons.map((lesson,j)=>{
+        const where=attr+` data-lesson="${j}"`;
+        return `<div class="lesson-fields">${field('수업 이름','text',where+' data-field="name"',lesson.name,'maxlength="70" autocomplete="off"')}
+          <div class="pair">${field('시작 시간','time',where+' data-field="start"',lesson.start)}${field('종료 시간 (선택)','time',where+' data-field="end"',lesson.end)}</div>
+          <button type="button" class="small-button danger" data-action="remove-lesson" ${where}>이 수업 삭제</button></div>`;
+      }).join('');
+      return `<fieldset><legend>${e(child.name || '아이 '+(i+1))}</legend>
+        <div class="field-head">${field('아이 이름 또는 별명','text',attr+' data-field="nickname"',child.name,'maxlength="30" autocomplete="off"')}
+        ${draft.children.length>1?`<button class="small-button danger" type="button" data-action="remove-child" ${attr}>아이 삭제</button>`:''}</div>
+        <label class="inline-check"><input type="checkbox" ${attr} data-field="off"${s.off?' checked':''}>이날 등·하원 없음</label>
+        ${s.off?'':`<div class="pair">${field('등원 시간','time',attr+' data-field="drop"',s.drop)}${field('하원 시간','time',attr+' data-field="pickup"',s.pickup)}</div>`}
+        <div class="class-head"><h4>방과 후 수업</h4>${s.noClass?'':`<button class="small-button" type="button" data-action="add-lesson" ${attr}>수업 추가</button>`}</div>
+        <label class="inline-check"><input type="checkbox" ${attr} data-field="noClass"${s.noClass?' checked':''}>이날 수업 없음</label>
+        ${s.noClass?'':lessons}</fieldset>`;
+    }).join('')+'<button type="button" class="small-button" data-action="add-child">아이 추가</button>';
+  }
+  function rulesPanel() {
+    return draft.rules.map((rule,i)=>{
+      const attr=`data-rule-index="${i}"`;
+      return `<fieldset><legend>규칙 ${i+1}</legend><label class="field">체크할 내용<textarea ${attr} data-field="text" maxlength="350">${e(rule.text)}</textarea></label>
+        <div class="pair"><label class="field">하루 순서<select ${attr} data-field="stage">${c.stages.map(s=>option(s.id,s.label,rule.stage)).join('')}</select></label>
+        <label class="field">적용 요일<select ${attr} data-field="period">${Object.entries(c.periods).map(([k,v])=>option(k,v,rule.period)).join('')}</select></label></div>
+        <button type="button" class="small-button danger" data-action="remove-rule" ${attr}>이 규칙 삭제</button></fieldset>`;
+    }).join('')+'<button type="button" class="small-button" data-action="add-rule">규칙 추가</button>';
+  }
+  function renderEditor() {
+    $('edit-panel').innerHTML=tab==='schedule'?schedulePanel():rulesPanel();
+    document.querySelectorAll('[data-edit-tab]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.editTab===tab)));
+  }
+  function openEditor(button) {
+    opener=button;
+    base=c.currentSaved();
+    draft=JSON.parse(JSON.stringify(c.book));
+    editingDay=c.weekday(c.selected); tab='schedule';
+    setError(''); renderEditor(); editor.showModal();
+  }
+  function updateField(input) {
+    const key=input.dataset.field;
+    if (!key) return;
+    if (input.hasAttribute('data-rule-index')) {
+      draft.rules[Number(input.dataset.ruleIndex)][key]=input.value; return;
+    }
+    const child=draft.children[Number(input.dataset.child)];
+    if (!child) return;
+    if (key==='nickname') { child.name=input.value; return; }
+    const s=schedule(child,editingDay);
+    if (input.hasAttribute('data-lesson')) s.lessons[Number(input.dataset.lesson)][key]=input.value;
+    else s[key]=input.type==='checkbox'?input.checked:input.value;
+  }
+  $('edit-panel').addEventListener('input',event=>updateField(event.target));
+  $('edit-panel').addEventListener('change',event=>{
+    const input=event.target;
+    if (input.id==='edit-day') { editingDay=Number(input.value); setError(''); renderEditor(); $('edit-day').focus(); return; }
+    updateField(input);
+    if (input.dataset.field==='off'||input.dataset.field==='noClass') {
+      const selector=`[data-child="${input.dataset.child}"][data-field="${input.dataset.field}"]`;
+      renderEditor(); $('edit-panel').querySelector(selector)?.focus();
+    }
+  });
+  function beginRule() {
+    draft.rules.push({id:c.makeId(),revision:1,stage:'morning',period:'all',text:''});
+    renderEditor();
+    $('edit-panel').querySelector(`[data-rule-index="${draft.rules.length-1}"][data-field="text"]`).focus();
+  }
+  editor.addEventListener('click',event=>{
+    const button=event.target.closest('button');
+    if (!button) return;
+    if (button.dataset.editTab) { tab=button.dataset.editTab; setError(''); renderEditor(); return; }
+    const action=button.dataset.action, i=Number(button.dataset.child), j=Number(button.dataset.lesson);
+    if (!action) return;
+    switch (action) {
+      case 'cancel': editor.close(); return;
+      case 'add-child':
+        draft.children.push(c.newChild('아이 '+(draft.children.length+1)));
+        renderEditor(); $('edit-panel').querySelector(`[data-child="${draft.children.length-1}"][data-field="nickname"]`).select(); return;
+      case 'remove-child':
+        if (draft.children.length<2 || !window.confirm((draft.children[i].name || '이 아이')+'의 한 주 일정을 수첩에서 뺄까요? 저장을 눌러야 적용돼요.')) return;
+        draft.children.splice(i,1); break;
+      case 'add-lesson': {
+        const s=schedule(draft.children[i],editingDay);
+        s.lessons.push({name:'',start:'',end:''}); renderEditor();
+        $('edit-panel').querySelector(`[data-child="${i}"][data-lesson="${s.lessons.length-1}"][data-field="name"]`).focus(); return;
+      }
+      case 'remove-lesson': schedule(draft.children[i],editingDay).lessons.splice(j,1); break;
+      case 'add-rule': beginRule(); return;
+      case 'remove-rule': draft.rules.splice(Number(button.dataset.ruleIndex),1); break;
+      default: return;
+    }
+    renderEditor();
+  });
+  function validate(next) {
+    function show(message,panel,day,selector) {
+      tab=panel; if (day!==null) editingDay=day;
+      renderEditor(); $('edit-panel').querySelector(selector)?.focus(); setError(message); return false;
+    }
+    for (const [i,child] of next.children.entries()) {
+      child.name=child.name.trim();
+      if (!child.name) return show('아이 이름이나 별명을 입력해 주세요.','schedule',editingDay,`[data-child="${i}"][data-field="nickname"]`);
+      for (const [key,s] of Object.entries(child.week)) {
+        const day=Number(key), label=child.name+' '+c.days[day]+'요일';
+        if (!s.off && s.drop && s.pickup && s.pickup<s.drop) return show(label+' 하원 시간이 등원 시간보다 빨라요.','schedule',day,`[data-child="${i}"][data-field="pickup"]`);
+        if (s.noClass) continue;
+        for (const [j,lesson] of s.lessons.entries()) {
+          lesson.name=lesson.name.trim();
+          const select=field=>`[data-child="${i}"][data-lesson="${j}"][data-field="${field}"]`;
+          if (!lesson.name && (lesson.start||lesson.end)) return show(label+' 수업 이름을 입력해 주세요.','schedule',day,select('name'));
+          if (lesson.end && !lesson.start) return show(label+' 수업 시작 시간을 입력해 주세요.','schedule',day,select('start'));
+          if (lesson.start && lesson.end && lesson.end<lesson.start) return show(label+' 수업 종료 시간이 시작 시간보다 빨라요.','schedule',day,select('end'));
+          if (!s.off && s.pickup && lesson.start && lesson.start<s.pickup) return show(label+' 방과 후 수업이 하원보다 일러요. 시간을 확인해 주세요.','schedule',day,select('start'));
+        }
+        s.lessons=s.lessons.filter(lesson=>lesson.name);
+      }
+    }
+    for (const [i,rule] of next.rules.entries()) {
+      rule.text=rule.text.trim();
+      if (!rule.text) return show('체크할 규칙을 입력해 주세요.','rules',null,`[data-rule-index="${i}"][data-field="text"]`);
+      const before=c.book.rules.find(r=>r.id===rule.id);
+      if (before && !same([before.text,before.stage,before.period],[rule.text,rule.stage,rule.period])) rule.revision=before.revision+1;
+    }
+    return true;
+  }
+  function commit() {
+    if (!editor.open) return;
+    if (base!==c.currentSaved()) { setError('다른 창에서 수첩이 바뀌었어요. 닫고 다시 열어 최신 내용에 수정해 주세요.'); return; }
+    const next=JSON.parse(JSON.stringify(draft));
+    if (!validate(next)) return;
+    const saved=c.save(next);
+    editor.close();
+    c.toast(saved?'이 브라우저에 수첩을 저장했어요.':'현재 창에 적용했어요. 파일로 보관해 주세요.');
+  }
+  $('edit-form').addEventListener('submit',async event=>{
+    event.preventDefault();
+    if (navigator.locks?.request) {
+      try { await navigator.locks.request('harucare-save',commit); }
+      catch { if (editor.open) commit(); }
+    } else commit();
+  });
+  editor.addEventListener('close',()=>{ draft=null; opener?.focus(); });
+  function fallbackHtml(book) {
+    return '<div class="fallback"><h2>요일별 돌봄수첩</h2><p>날짜별 체크를 저장하려면 웹 브라우저에서 이 파일을 열어 주세요.</p>'+
+      c.days.map((label,day)=>`<details${day===c.weekday(c.today())?' open':''}><summary>${label}요일</summary>`+
+        c.stages.map(stage=>{
+          const events=['drop','pickup','class'].includes(stage.id)?c.eventList(book,day,stage.id):'';
+          const rules=c.activeRules(day,book).filter(r=>r.stage===stage.id).map(r=>`<label class="rule"><input type="checkbox"><span>${e(r.text)}</span></label>`).join('');
+          return events||rules?`<h3>${stage.label}</h3>${events}${rules}`:'';
+        }).join('')+'</details>').join('')+'</div>';
+  }
+  function caregiverFile(data) {
+    const doc=document.documentElement.cloneNode(true);
+    doc.querySelectorAll('[data-owner-only],[data-app-asset],[data-install-ui]').forEach(node=>node.remove());
+    for (const id of ['controls','days','month','counter','timeline','date-label','toast','storage-warning']) doc.querySelector('#'+id).replaceChildren();
+    doc.querySelector('#storage-warning').hidden=true;
+    doc.querySelector('#fallback').textContent=fallbackHtml(data.book);
+    doc.querySelector('#seed').textContent=JSON.stringify(data)
+      .replace(/</g,'\\u003c').replace(/>/g,'\\u003e').replace(/&/g,'\\u0026');
+    const noScriptStyle=document.createElement('noscript');
+    noScriptStyle.textContent='<style>.week,.day-head,.sheet{display:none}.fallback details{margin-top:.75rem}.fallback summary{cursor:pointer;font-weight:700;padding:.45rem 0}.fallback h3{font-size:1rem;margin:.7rem 0 .3rem}</style>';
+    doc.querySelector('head').append(noScriptStyle);
+    doc.querySelector('title').textContent='이모님용 우리집 돌봄수첩';
+    return new File(['<!doctype html>\n',doc.outerHTML],`이모님용_돌봄수첩_${c.today()}.html`,{type:'text/html;charset=utf-8'});
+  }
+  let file;
+  async function openShare(button) {
+    const data=window.careShare.snapshot(c.book,c.today());
+    opener=button; file=caregiverFile(data);
+    const creating=file, input=$('share-url');
+    input.value=''; $('copy-link').disabled=true; $('send-link').hidden=true;
+    $('share-status').textContent='공유 링크를 준비하고 있어요.';
+    let canShare=false;
+    try { canShare=!!navigator.canShare?.({files:[file]}); } catch { /* Download remains available. */ }
+    $('native-share').hidden=!canShare; $('share-error').hidden=true;
+    share.querySelector('details').open=false; share.showModal();
+    try {
+      const url=await window.careShare.pack(data);
+      if (file!==creating || !share.open) return;
+      input.value=url; $('copy-link').disabled=false; $('send-link').hidden=typeof navigator.share!=='function';
+      $('share-status').textContent='';
+    } catch {
+      if (file!==creating || !share.open) return;
+      $('share-status').textContent='이 수첩은 파일로 전달해 주세요.'; share.querySelector('details').open=true;
+    }
+  }
+  $('copy-link').addEventListener('click',async()=>{
+    const input=$('share-url');
+    if (!input.value) return;
+    try {
+      await navigator.clipboard.writeText(input.value);
+      $('share-status').textContent='링크를 복사했어요. 이모님과의 대화방에 붙여넣어 주세요.';
+    } catch {
+      input.focus(); input.select();
+      $('share-status').textContent='선택한 주소를 복사해 이모님과의 대화방에 붙여넣어 주세요.';
+    }
+  });
+  $('send-link').addEventListener('click',async()=>{
+    try { await navigator.share({url:$('share-url').value,title:'이모님용 우리집 돌봄수첩'}); }
+    catch (error) { if (error.name!=='AbortError') $('share-status').textContent='링크 복사를 눌러 전달해 주세요.'; }
+  });
+  $('save-file').addEventListener('click',()=>{
+    const url=URL.createObjectURL(file), link=document.createElement('a');
+    link.href=url; link.download=file.name; document.body.append(link); link.click(); link.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),60000); share.close(); c.toast('이모님용 수첩 파일을 내려받아요.');
+  });
+  $('native-share').addEventListener('click',async()=>{
+    try { await navigator.share({files:[file],title:'우리집 돌봄수첩'}); share.close(); }
+    catch (error) { if (error.name!=='AbortError') { $('share-error').hidden=false; $('share-error').textContent='파일 저장을 눌러 전달해 주세요.'; } }
+  });
+  $('close-share').addEventListener('click',()=>share.close());
+  share.addEventListener('close',()=>{file=null; opener?.focus();});
+  $('controls').innerHTML='<button class="button" id="edit-button" type="button">수첩 편집</button><button class="button primary" id="share-button" type="button">이모님께 공유</button>';
+  $('edit-button').addEventListener('click',event=>openEditor(event.currentTarget));
+  $('share-button').addEventListener('click',event=>openShare(event.currentTarget));
+});
+</script>
+<dialog id="install-dialog" data-install-ui aria-labelledby="install-title"><div class="editor-title"><h2 id="install-title">홈 화면에 앱 설치</h2><button class="small-button" type="button" data-close>닫기</button></div><div class="share-body install-body"><button class="button primary" id="native-install" type="button" hidden>이 기기에 설치</button><h3>안드로이드</h3><p>Chrome에서 오른쪽 위 ⋮ 메뉴를 열고 ‘설치 및 바로가기 만들기’에서 ‘설치’를 누르세요. 기기에 따라 ‘홈 화면에 추가’로 표시돼요.</p><h3>아이폰</h3><p>Safari에서 공유 버튼을 누르고 ‘홈 화면에 추가’를 선택하세요. ‘웹 앱으로 열기’가 보이면 켠 뒤 ‘추가’를 누르세요.</p><p class="edit-note">카카오톡 안에서 설치 메뉴가 보이지 않으면 Chrome이나 Safari로 열어 주세요.</p><p id="offline-status" class="edit-note"></p></div></dialog>
+<dialog id="import-dialog" data-install-ui aria-labelledby="import-title"><div class="editor-title"><h2 id="import-title">받은 링크 열기</h2><button class="small-button" type="button" data-close>닫기</button></div><form id="import-form" class="share-body"><p>부모님이 보낸 가장 최근 링크를 붙여넣으면 홈 화면 앱에서도 그 일정이 열려요.</p><label class="field">이모님용 링크<input id="received-url" type="url" required spellcheck="false" autocomplete="off"></label><p id="import-error" class="edit-error" role="alert"></p><button class="button primary" type="submit">수첩 열기</button></form></dialog>
+<script data-install-ui>
+(function installPwa() {
+  'use strict';
+  if (!/^https?:$/.test(location.protocol)) return;
+  const $=id=>document.getElementById(id);
+  const install=$('install-dialog'), importer=$('import-dialog');
+  let promptEvent;
+  window.addEventListener('beforeinstallprompt',event=>{
+    event.preventDefault(); promptEvent=event; $('native-install').hidden=false;
+  });
+  const installed=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+  window.addEventListener('appinstalled',()=>{
+    promptEvent=null; $('install-button').hidden=true;
+    if (install.open) install.close();
+  });
+  window.careReady.then(()=>{
+    $('install-button').hidden=installed();
+    $('import-button').hidden=document.documentElement.dataset.mode==='parent';
+  });
+  $('install-button').addEventListener('click',()=>{
+    $('native-install').hidden=!promptEvent; install.showModal();
+  });
+  $('native-install').addEventListener('click',async()=>{
+    const current=promptEvent;
+    if (!current) return;
+    promptEvent=null; $('native-install').hidden=true;
+    try { await current.prompt(); if ((await current.userChoice).outcome==='accepted' && install.open) install.close(); }
+    catch { /* The browser menu instructions remain available. */ }
+  });
+  $('import-button').addEventListener('click',()=>{
+    $('received-url').value=''; $('import-error').textContent=''; importer.showModal(); $('received-url').focus();
+  });
+  $('import-form').addEventListener('submit',async event=>{
+    event.preventDefault(); const field=$('received-url');
+    try {
+      const url=new URL(field.value.trim()), home=new URL(window.careShare.home);
+      if (url.origin!==home.origin || url.pathname.replace(/\/$/,'')!==home.pathname.replace(/\/$/,'')) throw Error('unrecognized address');
+      await window.careShare.unpack(url.hash);
+      if (location.hash===url.hash) location.reload();
+      else location.replace(location.pathname+location.search+url.hash);
+    } catch {
+      $('import-error').textContent='부모님이 ‘링크 복사’로 보낸 주소 전체를 붙여넣어 주세요.';
+      field.focus();
+    }
+  });
+  for (const d of [install,importer]) d.querySelector('[data-close]').addEventListener('click',()=>d.close());
+  const staticHost=location.hostname.endsWith('.github.io')||['localhost','127.0.0.1'].includes(location.hostname);
+  if (staticHost && 'serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(()=>{
+    $('offline-status').textContent='오프라인 준비가 끝나지 않았어요. 연결된 상태에서 앱을 한 번 더 열어 주세요.';
+  });
+})();
+</script>
+</body>
+</html>

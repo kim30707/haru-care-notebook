@@ -1,0 +1,32 @@
+{
+  "id": "./",
+  "name": "우리집 돌봄수첩",
+  "short_name": "돌봄수첩",
+  "description": "아이별 등하원, 방과 후 수업과 그날의 생활 규칙",
+  "lang": "ko",
+  "start_url": "./?app=1",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f4f5ef",
+  "theme_color": "#174d44",
+  "icons": [
+    {
+      "src": "./icons/notebook-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/notebook-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/notebook-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
