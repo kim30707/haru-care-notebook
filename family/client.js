@@ -126,8 +126,8 @@
     $('helper-desk').innerHTML=`<section class="quick-send" aria-labelledby="send-title">
       <div class="news-head"><h3 id="send-title">부모님께 사진·영상 보내기</h3><span id="send-day" class="journal-hint"></span></div>
       <form id="media-form"><div class="file-choices">
-        <label class="button file-choice">사진 찍기<input id="camera-file" type="file" accept="image/*" capture="environment"></label>
-        <label class="button file-choice">앨범에서 선택<input type="file" id="media-files" multiple accept="image/*,video/*,.heic,.heif,.mov"></label></div>
+        <label class="button file-choice"><span aria-hidden="true">📷</span> 사진 찍기<input id="camera-file" type="file" accept="image/*" capture="environment"></label>
+        <label class="button file-choice"><span aria-hidden="true">🖼️</span> 앨범에서 선택<input type="file" id="media-files" multiple accept="image/*,video/*,.heic,.heif,.mov"></label></div>
         <p class="file-summary" id="media-queue" aria-live="polite"></p>
         <button class="button primary" id="media-send" type="submit" disabled>부모님께 보내기</button>
         <button class="button" type="button" id="clear-media" hidden>선택 취소</button>
@@ -241,8 +241,9 @@
     if (rk!==requestsKey) {
       requestsKey=rk;
       $('request-list').innerHTML=requests.map(t=>{
-        const label=t.confirmed?'확인 취소':'부탁 확인';
-        return `<li class="news-row"><div><p>${escape(t.text)}</p><small>${t.confirmed?'✓ 이모님 확인함':'이모님 확인 전'}</small></div><button type="button" class="small-button" data-id="${escape(t.id)}" data-action="${isParent?'remove':'ack'}">${isParent?'삭제':label}</button></li>`;
+        const label=t.confirmed?'확인 취소':'✓ 부탁 확인';
+        const btnClass=isParent?'small-button':'small-button'+(t.confirmed?'':' primary');
+        return `<li class="news-row"><div><p>${escape(t.text)}</p><small>${t.confirmed?'✓ 이모님 확인함':'이모님 확인 전'}</small></div><button type="button" class="${btnClass}" data-id="${escape(t.id)}" data-action="${isParent?'remove':'ack'}">${isParent?'삭제':label}</button></li>`;
       }).join('') || `<li class="next-empty">${current?'이 날짜에 보낸 부탁이 없어요.':'부탁을 불러오고 있어요.'}</li>`;
     }
     const mk=JSON.stringify([current,media]);
