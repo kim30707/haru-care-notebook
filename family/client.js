@@ -1,0 +1,186 @@
+/* This script is served only with the authenticated family workspace. */
+(() => {
+  'use strict';
+  if (location.hash.startsWith('#care=')) return;
+  const $=id=>document.getElementById(id);
+  const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const helperPreview=new URLSearchParams(location.search).get('view')==='helper';
+  const headers=()=>helperPreview?{'X-Haru-View':'helper'}:{};
+  const supported=type=>type?.startsWith('image/')||type?.startsWith('video/');
+  let snapshot=null,day='',etag='',loadNumber=0,inFlight=false,attached=false,connected=false;
+  let visibleDay='',requestsKey='',mediaKey='',pendingUploads=[];
+  const drafts=new Map();
+  function connection(text) { if ($('family-status')) $('family-status').textContent=text; }
+  async function api(path,options={}) {
+    let response;
+    try {
+      response=await fetch(path,{credentials:'same-origin',cache:'no-store',...options,headers:{...headers(),...options.headers}});
+    } catch { throw Error('연결이 끊겼어요. 인터넷 연결을 확인한 뒤 다시 시도해 주세요.'); }
+    if (response.status===304) return {unchanged:true};
+    const type=response.headers.get('Content-Type')||'';
+    if (!type.includes('application/json')) throw Error('가족방을 다시 열어 초대받은 계정으로 로그인해 주세요.');
+    const value=await response.json();
+    if (!response.ok) { const error=Error(value.error||'요청을 저장하지 못했어요.'); error.status=response.status; throw error; }
+    return {value,tag:response.headers.get('ETag')};
+  }
+  async function pull(force=false) {
+    const seq=++loadNumber,date=day; inFlight=true;
+    try {
+      const result=await api('/api/state?date='+encodeURIComponent(date),{headers:!force&&etag?{'If-None-Match':etag}:{}});
+      if (seq!==loadNumber || day!==date) return;
+      connected=true; connection('연결됨 · 자동 갱신');
+      if (!result.unchanged) {
+        snapshot=result.value; etag=result.tag||'';
+        if (attached) window.dispatchEvent(new Event('family-update'));
+      }
+    } catch(error) {
+      if (seq===loadNumber) {
+        connected=false; connection(error.message);
+        if (attached&&(error.status===401||error.status===403)) { attached=false; location.reload(); }
+      }
+      throw error;
+    } finally { if (seq===loadNumber) inFlight=false; }
+  }
+  function updateVisible() { if (!document.hidden && !inFlight) pull().catch(()=>{}); }
+  async function mutate(path,method,body,extra={}) {
+    const binary=body instanceof Blob;
+    try {
+      const result=await api(path,{method,headers:{'X-Haru-Action':'family','Content-Type':binary?(body.type||'application/octet-stream'):'application/json',...extra},body:binary?body:JSON.stringify(body)});
+      // The write is already committed even if this subsequent read loses connectivity.
+      await pull(true).catch(()=>{});
+      return result.value;
+    } catch(error) {
+      if (error.status===409||error.status===404) await pull(true).catch(()=>{});
+      throw error;
+    }
+  }
+  const dayPath=(date,part)=>'/api/day/'+date+'/'+part;
+  function notice(s,error=false) {
+    const line=$('family-message'); line.className=error?'family-error':'family-message'; line.textContent=s;
+  }
+  function initNews() {
+    const news=$('family-news');
+    news.innerHTML=`<p id="family-message" class="family-message" role="status"></p>
+      <section class="news-card" aria-labelledby="request-title"><div class="news-head"><h3 id="request-title">부모님 부탁</h3><span id="request-count" class="next-empty"></span></div>
+      <ul id="request-list" class="news-list"></ul><form id="request-form" hidden><label class="field">이 날짜에 부탁할 내용<textarea id="request-text" rows="2" maxlength="300" placeholder="예: 미술 수업 뒤 작품 가방을 챙겨 주세요." required></textarea></label><button class="button primary" id="request-add">부탁 보내기</button></form></section>
+      <section class="news-card" aria-labelledby="media-title"><div class="news-head"><h3 id="media-title">돌봄 사진·영상</h3><span id="media-count" class="next-empty"></span></div>
+      <form id="media-form" hidden><label class="field">첨부할 사진·영상<input type="file" id="media-files" multiple accept="image/*,video/*,.heic,.heif,.mov"></label>
+      <p class="journal-hint">사진은 파일당 10MB, 영상은 25MB까지 올릴 수 있어요.</p><button class="button primary" id="media-send" disabled>선택한 파일 올리기</button></form>
+      <p id="upload-status" class="journal-status" role="status"></p><div id="media-grid" class="media-grid"></div></section>
+      <details class="journal" id="members-box" hidden><summary>이모님 연결 관리</summary><p class="journal-hint">이모님 이메일을 허용한 뒤, 이 사이트의 공유 메뉴에서도 같은 이메일을 보기 권한으로 초대해 주세요.</p><ul id="members-list" class="news-list"></ul><form id="members-form"><label class="field">이모님 이메일<input id="member-email" type="email" required maxlength="254"></label><button class="button" type="submit">이메일 허용</button></form></details>`;
+    $('members-form').addEventListener('submit',async e=>{
+      e.preventDefault(); const field=$('member-email'),button=e.target.querySelector('button');button.disabled=true;
+      try { await mutate('/api/members','POST',{email:field.value.trim()});field.value='';notice('이메일을 허용했어요. 사이트 공유에서 초대를 마쳐 주세요.'); }
+      catch(error){notice(error.message,true);}finally{button.disabled=false;}
+    });
+    $('members-list').addEventListener('click',async e=>{
+      const b=e.target.closest('[data-member]');if(!b||!confirm('이 계정의 가족방 접근을 해제할까요?'))return;
+      b.disabled=true;try{await mutate('/api/members','DELETE',{email:b.dataset.member});notice('가족방 접근을 해제했어요.');}catch(error){notice(error.message,true);b.disabled=false;}
+    });
+    $('request-text').addEventListener('input',()=>drafts.set(visibleDay,{text:$('request-text').value,id:crypto.randomUUID()}));
+    $('request-form').addEventListener('submit',async event=>{
+      event.preventDefault(); const date=visibleDay,field=$('request-text'),draft=drafts.get(date)||{text:field.value,id:crypto.randomUUID()};
+      if (!draft.text.trim()) { field.focus(); return; }
+      drafts.set(date,draft); const button=$('request-add');button.disabled=true;
+      try {
+        await mutate(dayPath(date,'requests'),'POST',draft);
+        if (drafts.get(date)?.id===draft.id) { drafts.delete(date); if (visibleDay===date) field.value=''; }
+        notice('부탁을 보냈어요.');
+      } catch(error) { notice(error.message,true); } finally { button.disabled=false; }
+    });
+    $('request-list').addEventListener('click',async event=>{
+      const b=event.target.closest('button'); if (!b) return;
+      const date=visibleDay,task=snapshot?.requests.find(r=>r.id===b.dataset.id);
+      if (!task) return;
+      const remove=b.dataset.action==='remove';
+      if (remove&&!confirm('이 부탁을 가족방에서 삭제할까요?')) return;
+      b.disabled=true;
+      try { await mutate(dayPath(date,'requests/'+task.id),remove?'DELETE':'PATCH',remove?{}:{confirmed:!task.confirmed}); notice(remove?'부탁을 삭제했어요.':'확인 상태를 저장했어요.'); }
+      catch(error) { notice(error.message,true); } finally { b.disabled=false; }
+    });
+    $('media-files').addEventListener('change',()=>{
+      pendingUploads=[...$('media-files').files].map(file=>({file,id:crypto.randomUUID(),day:visibleDay}));
+      $('media-send').disabled=!pendingUploads.length; $('upload-status').textContent='';
+    });
+    $('media-form').addEventListener('submit',async event=>{
+      event.preventDefault(); const btn=$('media-send'),input=$('media-files'),line=$('upload-status');
+      if (!pendingUploads.length) return;
+      btn.disabled=true;input.disabled=true;
+      const total=pendingUploads.length;
+      try {
+        while (pendingUploads.length) {
+          const {file,id,day:date}=pendingUploads[0];
+          if (file.size>(file.type.startsWith('image/')?10:25)*1024*1024) throw Error(file.name+' 파일이 너무 커요. 파일을 다시 선택해 주세요.');
+          line.textContent=(total-pendingUploads.length+1)+'/'+total+' 전송 중 · '+file.name;
+          await mutate(dayPath(date,'media/'+id),'PUT',file,{'X-Haru-Name':encodeURIComponent(file.name)});
+          pendingUploads.shift();
+        }
+        input.value='';line.textContent=total+'개 파일을 올렸어요.';
+      } catch(error) { line.textContent=error.message+' 남은 파일 '+pendingUploads.length+'개'; }
+      finally {input.disabled=false;btn.disabled=!pendingUploads.length;}
+    });
+    $('media-grid').addEventListener('click',async event=>{
+      const b=event.target.closest('button[data-media]');if (!b||!confirm('이 파일을 가족방에서 삭제할까요?')) return;
+      b.disabled=true;
+      try { await mutate('/api/media/'+b.dataset.media,'DELETE',{}); notice('파일을 삭제했어요.'); }
+      catch(error) { notice(error.message,true); b.disabled=false; }
+    });
+  }
+  function renderNews(date,show) {
+    const news=$('family-news');news.hidden=!show;
+    if (!attached || !snapshot) return;
+    const current=snapshot.day===date,requests=current?snapshot.requests:[],media=current?snapshot.media:[];
+    const isParent=snapshot.role==='parent',pending=requests.filter(t=>!t.confirmed).length;
+    const tab=document.querySelector('[data-scope="news"]'); if (tab) { tab.textContent=pending?'가족 소식 '+pending:'가족 소식'; tab.setAttribute('aria-label','가족 소식, 미확인 부탁 '+pending+'개'); }
+    if (!show) return;
+    $('members-box').hidden=!isParent;
+    const memberList=JSON.stringify(snapshot.members||[]);
+    if(isParent && $('members-list').dataset.members!==memberList) {
+      $('members-list').dataset.members=memberList;
+      $('members-list').innerHTML=(snapshot.members||[]).map(email=>`<li class="news-row"><span>${escape(email)}</span><button type="button" class="small-button" data-member="${escape(email)}">접근 해제</button></li>`).join('')||'<li class="next-empty">아직 허용한 이모님 계정이 없어요.</li>';
+    }
+    if (visibleDay!==date) {
+      visibleDay=date;$('request-text').value=drafts.get(date)?.text||''; notice('');
+      if (!$('media-files').disabled) { pendingUploads=[];$('media-files').value='';$('media-send').disabled=true;$('upload-status').textContent=''; }
+    }
+    $('request-form').hidden=!isParent||!current; $('media-form').hidden=isParent||!current;
+    $('request-count').textContent=current?'확인 '+(requests.length-pending)+'/'+requests.length:'불러오는 중';
+    $('media-count').textContent=current?media.length+'개':'';
+    const rk=JSON.stringify([current,isParent,requests]);
+    if (rk!==requestsKey) {
+      requestsKey=rk;
+      $('request-list').innerHTML=requests.map(t=>{
+        const label=t.confirmed?'확인 취소':'부탁 확인';
+        return `<li class="news-row"><div><p>${escape(t.text)}</p><small>${t.confirmed?'✓ 이모님 확인함':'이모님 확인 전'}</small></div><button type="button" class="small-button" data-id="${escape(t.id)}" data-action="${isParent?'remove':'ack'}">${isParent?'삭제':label}</button></li>`;
+      }).join('') || `<li class="next-empty">${current?'이 날짜에 보낸 부탁이 없어요.':'부탁을 불러오고 있어요.'}</li>`;
+    }
+    const mk=JSON.stringify([current,media]);
+    if (mk!==mediaKey) {
+      mediaKey=mk;
+      $('media-grid').innerHTML=media.filter(m=>supported(m.mime)).map(m=>{
+        const url='/api/media/'+encodeURIComponent(m.id),name=escape(m.name);
+        const visual=m.mime.startsWith('video/')?`<video controls preload="metadata" playsinline aria-label="${name}" src="${url}"></video>`:`<img loading="lazy" src="${url}" alt="${name}">`;
+        return `<figure class="media-card">${visual}<figcaption><a href="${url}" target="_blank" rel="noopener">${name}</a> · ${(m.size/1024/1024).toLocaleString('ko-KR',{maximumFractionDigits:1})}MB</figcaption>${m.canDelete?`<button type="button" class="small-button" data-media="${escape(m.id)}">파일 삭제</button>`:''}</figure>`;
+      }).join('') || `<p class="next-empty">${current?'아직 첨부한 사진이나 영상이 없어요.':'파일을 불러오고 있어요.'}</p>`;
+    }
+  }
+  window.haruFamily={
+    get state(){return snapshot;},
+    async start(date) { day=date;connection('연결 중');await pull(true); },
+    attach() {
+      initNews(); attached=true;
+      if(snapshot.owner) { const a=$('role-switch');a.hidden=false;a.href=helperPreview?'/family':'/family?view=helper';a.textContent=helperPreview?'부모님 화면으로':'이모님 화면 미리보기'; }
+      window.addEventListener('online',updateVisible);
+      window.addEventListener('offline',()=>{connected=false;connection('오프라인 · 다시 연결하면 갱신돼요.');});
+      document.addEventListener('visibilitychange',updateVisible);setInterval(updateVisible,2500);
+    },
+    selectDay(date) { if(date===day)return;day=date;etag='';pull(true).catch(()=>{}); },
+    renderNews,
+    async saveBook(book) { const result=await mutate('/api/book','PUT',{book,expected:snapshot.bookRev}); if (snapshot.bookRev<result.bookRev) { snapshot={...snapshot,bookRev:result.bookRev,book};window.dispatchEvent(new Event('family-update')); } },
+    async saveFact(date,key,value,expected) {
+      if (snapshot.day!==date) throw Error('이 날짜의 기록을 불러온 뒤 다시 눌러 주세요.');
+      await mutate(dayPath(date,'facts'),'PUT',{key,value,expected});
+    },
+    get connected(){return connected;}
+  };
+})();
