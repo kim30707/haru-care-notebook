@@ -29,3 +29,13 @@ export const parentDevice=sqliteTable('family_parent_device',{
   endpoint:text('endpoint').primaryKey(),user_id:text('user_id').notNull(),email:text('email').notNull(),
   p256dh:text('p256dh').notNull(),auth:text('auth').notNull()
 });
+export const roomSession=sqliteTable('family_room_session',{
+  digest:text('digest').primaryKey(),role:text('role').notNull(),device:text('device').notNull(),expires:integer('expires').notNull()
+},t=>[index('room_session_expiry').on(t.expires),index('room_session_device').on(t.role,t.device)]);
+export const roomAttempt=sqliteTable('family_room_attempt',{
+  key:text('key').primaryKey(),count:integer('count').notNull(),expires:integer('expires').notNull()
+},t=>[index('room_attempt_expiry').on(t.expires)]);
+export const roomDevice=sqliteTable('family_room_device',{
+  endpoint:text('endpoint').primaryKey(),role:text('role').notNull(),user_id:text('user_id').notNull(),
+  p256dh:text('p256dh'),auth:text('auth')
+},t=>[index('room_device_role').on(t.role)]);

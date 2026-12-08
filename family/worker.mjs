@@ -1,4 +1,4 @@
-// The hosting gateway authenticates visitors and enforces this family's private allowlist.
+// Household data is returned only after a server-issued room session is verified.
 const jsonHeaders = {'Content-Type':'application/json; charset=utf-8','Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'};
 const json = (value, status=200, headers={}) => new Response(JSON.stringify(value),{status,headers:{...jsonHeaders,...headers}});
 class Fault extends Error {
@@ -68,13 +68,15 @@ function detectMedia(b) {
 const MB=1024*1024;
 const mediaQuota=512*MB;
 async function identity(request,env) {
-  const who=request.headers.get('oai-authenticated-user-id');
-  const email=request.headers.get('oai-authenticated-user-email');
-  requireValue(who && email,401,'초대받은 계정으로 로그인해 주세요.');
-  requireValue(env.HARU_PARENT_EMAIL,503,'가족방 권한을 준비하고 있어요.');
-  const owner=email.toLowerCase()===env.HARU_PARENT_EMAIL.trim().toLowerCase();
-  if (!owner) requireValue(await env.DB.prepare('SELECT email FROM family_member WHERE email=?').bind(email.trim().toLowerCase()).first(),403,'부모님이 허용한 이모님 이메일로 열어 주세요.');
-  return {who,email:email.trim().toLowerCase(),owner,role:owner && request.headers.get('X-Haru-View')!=='helper'?'parent':'helper'};
+  const role=request.headers.get('X-Haru-View')==='helper'?'helper':'parent';
+  let person=await roomIdentity(request,env,role);
+  // Embedded photos and video streams use normal browser requests with no role header.
+  if (!person && role==='parent' && ['GET','HEAD'].includes(request.method) &&
+      /^\/api\/media\/[A-Za-z0-9_-]{1,90}$/.test(new URL(request.url).pathname)) {
+    person=await roomIdentity(request,env,'helper');
+  }
+  requireValue(person,401,'이 방의 비밀번호를 입력해 주세요.');
+  return person;
 }
 function parent(role) { requireValue(role==='parent',403,'부모님이 변경할 수 있어요.'); }
 const bump=db=>db.prepare('INSERT INTO family_change(id,revision) VALUES(1,1) ON CONFLICT(id) DO UPDATE SET revision=revision+1');
@@ -90,15 +92,13 @@ async function state(request,db,date,person) {
     db.prepare('SELECT id,mime,name,size,author,created FROM family_media WHERE day=? ORDER BY created DESC,id').bind(date)
   ];
   const isParent=person.role==='parent';
-  queries.push(isParent?db.prepare('SELECT email FROM family_member ORDER BY email'):
+  queries.push(isParent?db.prepare('SELECT id,mime,created FROM family_media ORDER BY created DESC,id DESC LIMIT 20'):
     db.prepare('SELECT id,day,text,created,COUNT(*) OVER () AS total FROM family_request WHERE confirmed=0 ORDER BY created DESC,id DESC LIMIT 25'));
-  if (isParent) queries.push(db.prepare('SELECT id,mime,created FROM family_media ORDER BY created DESC,id DESC LIMIT 20'));
-  const [version,book,facts,tasks,media,extra,recent]=await db.batch(queries);
+  const [version,book,facts,tasks,media,extra]=await db.batch(queries);
   const current=version.results[0]?.revision??0,record=book.results[0];
   return json({day:date,role:person.role,owner:person.owner,book:record?JSON.parse(record.content):null,bookRev:record?.revision??0,
     facts:Object.fromEntries(facts.results.map(f=>[f.key,f.value])),requests:tasks.results,
-    recentMedia:recent?.results,
-    members:isParent?extra.results.map(m=>m.email):undefined,
+    recentMedia:isParent?extra.results:undefined,
     unread:isParent?undefined:extra.results.map(({total,...item})=>item),
     unreadCount:isParent?undefined:(extra.results[0]?.total||0),
     alertUser:isParent?undefined:person.who,
@@ -153,22 +153,18 @@ async function deviceAlerts(request,env,person) {
     return json({key:publicPushKey(JSON.parse(env.HARU_PUSH_VAPID))});
   }
   const isParent=person.role==='parent';
-  requireValue(isParent||!person.owner,403,'초대받은 이모님 계정에서 휴대폰 알림을 켜 주세요.');
   const {endpoint,keys,check}=await readJSON(request);
   requireValue(pushEndpoint(endpoint),400,'이 브라우저의 휴대폰 알림 주소를 등록할 수 없어요.');
-  const table=isParent?'family_parent_device':'family_push_device';
   if (request.method==='DELETE') {
-    await env.DB.prepare('DELETE FROM '+table+' WHERE endpoint=? AND user_id=? AND email=?').bind(endpoint,person.who,person.email).run();
+    await env.DB.prepare('DELETE FROM family_room_device WHERE endpoint=? AND role=? AND user_id=?').bind(endpoint,person.role,person.who).run();
   } else if (check===true) {
-    const row=await env.DB.prepare('SELECT 1 AS registered FROM '+table+' WHERE endpoint=? AND user_id=? AND email=?').bind(endpoint,person.who,person.email).first();
+    const row=await env.DB.prepare('SELECT 1 AS registered FROM family_room_device WHERE endpoint=? AND role=? AND user_id=?').bind(endpoint,person.role,person.who).first();
     return json({subscribed:!!row});
   } else {
     requireValue(env.HARU_PUSH_VAPID,503,'휴대폰 알림을 준비하고 있어요.');
     if (isParent) requireValue(await validDeviceKeys(keys),400,'기기 알림 연결을 다시 설정해 주세요.');
-    const other=isParent?'family_push_device':'family_parent_device';
-    const save=isParent?env.DB.prepare('INSERT INTO family_parent_device(endpoint,user_id,email,p256dh,auth) VALUES(?,?,?,?,?) ON CONFLICT(endpoint) DO UPDATE SET user_id=excluded.user_id,email=excluded.email,p256dh=excluded.p256dh,auth=excluded.auth').bind(endpoint,person.who,person.email,keys.p256dh,keys.auth)
-      :env.DB.prepare('INSERT INTO family_push_device(endpoint,user_id,email) VALUES(?,?,?) ON CONFLICT(endpoint) DO UPDATE SET user_id=excluded.user_id,email=excluded.email').bind(endpoint,person.who,person.email);
-    await env.DB.batch([env.DB.prepare('DELETE FROM '+other+' WHERE endpoint=?').bind(endpoint),save]);
+    await env.DB.prepare('INSERT INTO family_room_device(endpoint,role,user_id,p256dh,auth) VALUES(?,?,?,?,?) ON CONFLICT(endpoint) DO UPDATE SET role=excluded.role,user_id=excluded.user_id,p256dh=excluded.p256dh,auth=excluded.auth')
+      .bind(endpoint,person.role,person.who,isParent?keys.p256dh:null,isParent?keys.auth:null).run();
   }
   return json({saved:true});
 }
@@ -229,19 +225,17 @@ async function mediaFile(request,env,mediaId,person) {
 export async function familyAPI(request,env,ctx) {
   try {
     const url=new URL(request.url),path=url.pathname,method=request.method;
-    const person=await identity(request,env);
     if (!['GET','HEAD'].includes(method)) requireValue(request.headers.get('Origin')===url.origin && request.headers.get('X-Haru-Action')==='family',403,'가족방 화면에서 다시 시도해 주세요.');
+    if (['/api/room-link','/api/room-open','/api/room-lock'].includes(path)&&method==='POST') return await roomAccess(request,env,path);
+    const person=await identity(request,env);
+    if (path==='/api/helper-link'&&method==='GET') {
+      parent(person.role);
+      const invite=roomConfig(env).helper.invite;
+      return json({url:invite?publicApp+'#join=helper.'+invite:publicApp});
+    }
     if (path==='/api/state'&&method==='GET') return await state(request,env.DB,dateKey(url.searchParams.get('date')),person);
     if (path==='/api/book'&&method==='PUT') return await saveBook(request,env.DB,person.role);
     if (path==='/api/device-alerts' && ['GET','POST','DELETE'].includes(method)) return await deviceAlerts(request,env,person);
-    if (path==='/api/members'&&['POST','DELETE'].includes(method)) {
-      parent(person.role);const data=await readJSON(request);
-      requireValue(str(data.email,254) && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email),400,'이메일 주소를 확인해 주세요.');
-      const email=data.email.trim().toLowerCase();
-      requireValue(email!==env.HARU_PARENT_EMAIL.trim().toLowerCase(),400,'이모님 계정의 이메일을 입력해 주세요.');
-      await env.DB.batch([env.DB.prepare(method==='POST'?'INSERT INTO family_member(email) VALUES(?) ON CONFLICT(email) DO NOTHING':'DELETE FROM family_member WHERE email=?').bind(email),bump(env.DB)]);
-      return json({saved:true});
-    }
     let m=/^\/api\/day\/([\d-]+)\/(facts|requests|media)(?:\/([A-Za-z0-9_-]{1,90}))?$/.exec(path);
     if (m) {
       const date=dateKey(m[1]),kind=m[2],item=m[3];

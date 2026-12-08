@@ -54,12 +54,11 @@ function setupCaregiverAlerts({api,openDay,shortDay,pull,state}) {
 }
 
 function setupDeviceAlerts(api,person) {
-  const isParent=person.role==='parent',preview=person.owner&&!isParent;
+  const isParent=person.role==='parent';
   const prefix=isParent?'parent-notify':'notify',room=isParent?'부모님 가족방':'이모님 방';
   const label=isParent?'사진·영상 알림':'휴대폰 알림';
   const status=document.getElementById(prefix+'-status'),button=document.getElementById(prefix+'-toggle');
   if (isParent) document.getElementById('parent-notify').hidden=false;
-  if (preview) { status.textContent='미리보기에서도 새 부탁은 화면에 떠요. 휴대폰 알림은 초대받은 이모님 계정으로 켜 주세요.';return; }
   const ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
   if (ios&&!matchMedia('(display-mode: standalone)').matches&&!navigator.standalone) {
     status.textContent='아이폰에서는 Safari로 '+room+'을 열고 홈 화면에 추가한 뒤, 그 아이콘에서 알림을 켜 주세요.';return;

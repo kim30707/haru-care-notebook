@@ -4,7 +4,8 @@
   if (location.hash.startsWith('#care=')) return;
   const $=id=>document.getElementById(id);
   const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const helperPreview=new URLSearchParams(location.search).get('view')==='helper';
+  const roomQuery=new URLSearchParams(location.search);
+  const helperPreview=roomQuery.get('view')==='helper'||roomQuery.get('notice')==='1';
   const headers=()=>helperPreview?{'X-Haru-View':'helper'}:{};
   const supported=type=>type?.startsWith('image/')||type?.startsWith('video/');
   let snapshot=null,day='',etag='',loadNumber=0,inFlight=false,attached=false,connected=false;
@@ -19,7 +20,7 @@
     } catch { throw Error('연결이 끊겼어요. 인터넷 연결을 확인한 뒤 다시 시도해 주세요.'); }
     if (response.status===304) return {unchanged:true};
     const type=response.headers.get('Content-Type')||'';
-    if (!type.includes('application/json')) throw Error('가족방을 다시 열어 초대받은 계정으로 로그인해 주세요.');
+    if (!type.includes('application/json')) throw Error('방을 다시 열어 비밀번호를 입력해 주세요.');
     const value=await response.json();
     if (!response.ok) { const error=Error(value.error||'요청을 저장하지 못했어요.'); error.status=response.status; throw error; }
     return {value,tag:response.headers.get('ETag')};
@@ -139,17 +140,7 @@
       <section class="news-card" aria-labelledby="request-title"><div class="news-head"><h3 id="request-title" tabindex="-1">부모님 부탁</h3><span id="request-count" class="next-empty"></span></div>
       <ul id="request-list" class="news-list"></ul><form id="request-form" hidden><label class="field">이 날짜에 부탁할 내용<textarea id="request-text" rows="2" maxlength="300" placeholder="예: 미술 수업 뒤 작품 가방을 챙겨 주세요." required></textarea></label><button class="button primary" id="request-add">부탁 보내기</button></form></section>
       <section class="news-card" aria-labelledby="media-title"><div class="news-head"><h3 id="media-title">돌봄 사진·영상</h3><span id="media-count" class="next-empty"></span></div>
-      <div id="media-grid" class="media-grid"></div></section>
-      <details class="journal" id="members-box" hidden><summary>이모님 연결 관리</summary><p class="journal-hint">이모님 이메일을 허용한 뒤, 이 사이트의 공유 메뉴에서도 같은 이메일을 보기 권한으로 초대해 주세요.</p><ul id="members-list" class="news-list"></ul><form id="members-form"><label class="field">이모님 이메일<input id="member-email" type="email" required maxlength="254"></label><button class="button" type="submit">이메일 허용</button></form></details>`;
-    $('members-form').addEventListener('submit',async e=>{
-      e.preventDefault(); const field=$('member-email'),button=e.target.querySelector('button');button.disabled=true;
-      try { await mutate('/api/members','POST',{email:field.value.trim()});field.value='';notice('이메일을 허용했어요. 사이트 공유에서 초대를 마쳐 주세요.'); }
-      catch(error){notice(error.message,true);}finally{button.disabled=false;}
-    });
-    $('members-list').addEventListener('click',async e=>{
-      const b=e.target.closest('[data-member]');if(!b||!confirm('이 계정의 가족방 접근을 해제할까요?'))return;
-      b.disabled=true;try{await mutate('/api/members','DELETE',{email:b.dataset.member});notice('가족방 접근을 해제했어요.');}catch(error){notice(error.message,true);b.disabled=false;}
-    });
+      <div id="media-grid" class="media-grid"></div></section>`;
     $('request-text').addEventListener('input',()=>drafts.set(visibleDay,{text:$('request-text').value,id:crypto.randomUUID()}));
     $('request-form').addEventListener('submit',async event=>{
       event.preventDefault(); const date=visibleDay,field=$('request-text'),draft=drafts.get(date)||{text:field.value,id:crypto.randomUUID()};
@@ -229,12 +220,6 @@
     $('helper-desk').hidden=!show||isParent;
     if (alerts) alerts.render(snapshot);
     if (!show) return;
-    $('members-box').hidden=!isParent;
-    const memberList=JSON.stringify(snapshot.members||[]);
-    if(isParent && $('members-list').dataset.members!==memberList) {
-      $('members-list').dataset.members=memberList;
-      $('members-list').innerHTML=(snapshot.members||[]).map(email=>`<li class="news-row"><span>${escape(email)}</span><button type="button" class="small-button" data-member="${escape(email)}">접근 해제</button></li>`).join('')||'<li class="next-empty">아직 허용한 이모님 계정이 없어요.</li>';
-    }
     if (visibleDay!==date) {
       visibleDay=date;$('request-text').value=drafts.get(date)?.text||''; notice('');
       if (!sendingFiles) { pendingUploads=[];$('upload-status').textContent='';showQueue(); }
@@ -265,19 +250,35 @@
   }
   window.haruFamily={
     get state(){return snapshot;},
-    async start(date) { day=date;connection('연결 중');await pull(true); },
+    async start(date) {
+      day=date;connection('연결 중');
+      try {await pull(true);}
+      catch(error){
+        if (error.status===401 && !roomQuery.has('view') && !roomQuery.has('media')) {
+          const target=new URL(location.href);target.pathname='/family';target.searchParams.delete('home');target.searchParams.set('view',helperPreview?'helper':'parent');location.replace(target);
+        }
+        throw error;
+      }
+    },
     attach(openDay) {
       initNews(); attached=true;
-      $('family-strip').querySelector('strong').textContent=snapshot.role==='parent'?'부모님 가족방':snapshot.owner?'이모님 방 · 부모님 미리보기':'이모님 방';
+      $('family-strip').querySelector('strong').textContent=snapshot.role==='parent'?'부모님 가족방':'이모님 방';
       alerts=snapshot.role==='parent'?setupParentMedia():setupCaregiverAlerts({api,openDay,shortDay,pull:()=>pull(true),state:()=>snapshot});
       setupDeviceAlerts(api,snapshot);
-      if(snapshot.owner) { const a=$('role-switch');a.hidden=false;a.href=helperPreview?'/family?view=parent':'/family?view=helper';a.textContent=helperPreview?'부모님 화면으로':'이모님 화면 미리보기'; }
+      $('lock-room').onclick=async()=>{
+        const button=$('lock-room');button.disabled=true;
+        try { await api('/api/room-lock',{method:'POST',headers:{'Content-Type':'application/json','X-Haru-Action':'family'},body:JSON.stringify({role:snapshot.role})});location.replace('/?home=1'); }
+        catch(error){notice(error.message,true);button.disabled=false;}
+      };
+      window.addEventListener('pagehide',()=>{document.getElementById('book-main').hidden=true;});
+      window.addEventListener('pageshow',event=>{if(event.persisted) location.reload();});
       window.addEventListener('online',updateVisible);
       window.addEventListener('offline',()=>{connected=false;connection('오프라인 · 다시 연결하면 갱신돼요.');});
       document.addEventListener('visibilitychange',updateVisible);setInterval(updateVisible,2500);
     },
     selectDay(date) { if(date===day)return;day=date;etag='';pull(true).catch(()=>{}); },
     renderNews,
+    async helperLink(){return (await api('/api/helper-link')).value.url;},
     async saveBook(book) { const result=await mutate('/api/book','PUT',{book,expected:snapshot.bookRev}); if (snapshot.bookRev<result.bookRev) { snapshot={...snapshot,bookRev:result.bookRev,book};window.dispatchEvent(new Event('family-update')); } },
     async saveFact(date,key,value,expected) {
       if (snapshot.day!==date) throw Error('이 날짜의 기록을 불러온 뒤 다시 눌러 주세요.');

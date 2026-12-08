@@ -16,10 +16,17 @@
 <!-- family-runtime -->
 <script data-app-asset>
 (() => {
+  if (document.documentElement.dataset.screen==='locked') return;
   const url = new URL(location.href);
   if (!/^https?:$/.test(url.protocol) || /^#(?:care|import)=/.test(url.hash)) return;
   const query = url.searchParams;
   const family = !!document.querySelector('script[data-family-runtime]');
+  if (!family && /^#join=(?:parent|helper)\.[A-Za-z0-9_-]{43}$/.test(url.hash)) {
+    const target=new URL('https://haru-care-notebook-xtcv4bm.mr-kim4.chatgpt.site/?home=1');
+    target.hash=url.hash;
+    location.replace(target.href);
+    return;
+  }
   const view = query.get('view');
   const familyRoom = family && (view === 'parent' || view === 'helper' || query.get('media') || query.get('notice') === '1');
   const notebook = familyRoom || view === 'public' || query.get('edit') === '1' || query.get('app') === '1';
@@ -244,6 +251,11 @@ html[data-screen=rooms] #book-main,html[data-screen=rooms] .mast-actions{display
 @media(max-width:360px){.pair:has(select){grid-template-columns:1fr}.mast .wrap{flex-wrap:wrap}.week-nav button{font-size:.8rem;padding:.25rem .32rem;min-width:2.4rem}.day-head{align-items:flex-end}.brand{font-size:.98rem}:root[data-mode=parent] .mast .wrap{row-gap:.3rem}}
 @media(prefers-reduced-motion:reduce){button:active,.room-card:hover{transform:none}.room-alert:not([hidden]){animation:none}}
 @media print{body{background:#fff}main{padding:0}.mast .controls,.quick-tools,.mast-actions,.week,.scope,dialog,.toast,.room-share,.family-entry,.family-strip,.child-filter,.journal-actions,.pickup-check,#parent-notify{display:none!important}.wrap{width:100%}.sheet{box-shadow:none}.stage{break-inside:avoid}}
+.room-gate{display:none;width:min(100% - 2rem,26rem);margin:clamp(2rem,9vh,6rem) auto;padding:clamp(1.1rem,4vw,1.7rem);border:1px solid var(--line);border-radius:1.1rem;background:var(--paper);box-shadow:0 3px 14px #173c3110}
+html[data-screen=locked] .room-gate{display:block}html[data-screen=locked] #book-main,html[data-screen=locked] .mast-tools{display:none}
+.room-gate h1{font-size:clamp(1.55rem,6vw,2rem);margin:.4rem 0}.room-gate p{color:var(--muted);margin:.5rem 0 1rem}
+.room-gate .field{margin:.9rem 0}.room-gate input{min-height:48px;width:100%}.room-gate .button{min-height:46px;width:100%}
+.room-gate #room-access-status{color:#923e28}.room-gate #room-access-status:empty{display:none}
 </style>
 </head>
 <body>
@@ -255,10 +267,16 @@ html[data-screen=rooms] #book-main,html[data-screen=rooms] .mast-actions{display
   </nav>
   <div class="mast-actions"><a class="room-return" id="room-return" href="https://kim30707.github.io/haru-care-notebook/" aria-label="방 선택 화면으로">방 선택</a><div class="mast-tools"><div id="controls" class="controls"></div><button class="button" type="button" id="import-button" data-install-ui hidden>받은 링크 열기</button></div></div>
 </div></header>
+<main class="room-gate" data-family-runtime aria-labelledby="room-access-title">
+  <a href="/?home=1" class="room-return">방 선택</a>
+  <h1 id="room-access-title">가족방 입장</h1><p id="room-access-hint">가족이 정한 비밀번호를 입력해 주세요.</p>
+  <form id="room-password-form" hidden><label class="field" for="room-password">비밀번호<input id="room-password" type="password" minlength="1" maxlength="128" autocomplete="current-password" required></label>
+    <button id="room-password-submit" type="submit" class="button primary">방 열기</button></form><p id="room-access-status" role="alert"></p>
+</main>
 <main class="room-home" id="room-hub" data-app-asset aria-labelledby="room-title">
   <p class="room-eyebrow">우리집 하루를 함께 보는 공간</p>
   <h1 id="room-title">어느 방을 열까요?</h1>
-  <p class="room-intro">가족방과 이모님 방은 허용된 계정으로 이용해요.</p>
+  <p class="room-intro">부모님 가족방과 이모님 방은 비밀번호로 열어요.</p>
   <nav class="room-links" aria-label="돌봄수첩 방 선택">
     <a class="room-card room-parent" id="open-family" href="https://haru-care-notebook-xtcv4bm.mr-kim4.chatgpt.site/family?view=parent"><span class="room-mark" aria-hidden="true">🏡</span><span><strong>부모님 가족방<span class="room-for">로그인</span></strong><small>일정과 규칙을 바꾸고, 부탁을 남기거나 사진을 봐요.</small></span><span class="room-arrow" aria-hidden="true">›</span></a>
     <a class="room-card room-helper" id="open-helper" href="https://haru-care-notebook-xtcv4bm.mr-kim4.chatgpt.site/family?view=helper"><span class="room-mark" aria-hidden="true">🧺</span><span><strong>이모님 방<span class="room-for">로그인</span></strong><small>부모님 말씀을 확인하고, 사진과 영상을 보내요.</small></span><span class="room-arrow" aria-hidden="true">›</span></a>
@@ -269,7 +287,7 @@ html[data-screen=rooms] #book-main,html[data-screen=rooms] .mast-actions{display
 <main class="wrap" id="book-main">
 <p id="offline-line" class="offline-line" role="status" hidden></p>
 <a id="family-entry" class="family-entry" href="https://haru-care-notebook-xtcv4bm.mr-kim4.chatgpt.site/family?view=parent" data-app-asset><span><strong>우리 집 가족방</strong><small>규칙·부탁을 바로 전하고 돌봄 사진·영상을 봐요.</small></span><b>가족방 열기</b></a>
-<div id="family-strip" class="family-strip" hidden data-family-runtime><span class="family-who"><strong>비공개 가족방</strong><span class="family-status" id="family-status" role="status"></span></span><a id="role-switch" class="family-anchor" hidden></a></div>
+<div id="family-strip" class="family-strip" hidden data-family-runtime><span class="family-who"><strong>비공개 가족방</strong><span class="family-status" id="family-status" role="status"></span></span><button id="lock-room" class="small-button" type="button">방 잠그기</button></div>
 <section id="parent-alert" class="room-alert" hidden data-family-runtime aria-label="새 부탁 알림"><strong>부모님이 새 부탁을 남겼어요</strong><p id="parent-alert-text" role="alert"></p><button type="button" class="button primary" id="parent-alert-open">부탁 보기</button> <button type="button" class="button" id="parent-alert-close">닫기</button></section>
 <section id="parent-notify" class="quick-send" hidden data-family-runtime><div class="notify-copy"><h3>사진·영상 알림</h3><p class="notify-note" id="parent-notify-status" role="status"></p></div><button id="parent-notify-toggle" class="button" type="button" hidden>사진·영상 알림 켜기</button></section>
 <section id="new-media-alert" class="room-alert" hidden data-family-runtime aria-label="새 돌봄 사진·영상"><strong id="new-media-text" role="status"></strong><p>가족방에 도착했어요.</p><button class="button primary" type="button" id="new-media-open">바로 보기</button> <button class="button" type="button" id="new-media-close">닫기</button></section>
@@ -389,6 +407,7 @@ html[data-screen=rooms] #book-main,html[data-screen=rooms] .mast-actions{display
 <script id="view-script">
 window.careReady=(async function installView() {
   'use strict';
+  if (window.haruRoomAccess && await window.haruRoomAccess.initialize()) return;
   window.addEventListener('hashchange',()=>location.reload());
   if (document.documentElement.dataset.screen==='rooms') {
     document.title='방 선택 · 우리집 돌봄수첩';
@@ -826,7 +845,7 @@ window.careReady.then(function installEditor() {
   let draft, base, editingDay, tab, opener;
   const editor=$('editor'), share=$('share');
   if (window.haruFamily) {
-    share.querySelector('.share-body > p').textContent='이 주소를 보내 주세요. 이모님은 시작 화면에서 ‘이모님 방’을 고르고 초대받은 계정으로 들어가면 돼요.';
+    share.querySelector('.share-body > p').textContent='이모님께 이 링크와 방 비밀번호를 전해 주세요. 이모님은 방을 고른 뒤 비밀번호를 입력하면 돼요.';
     share.querySelector('.edit-note').textContent='가족방에서 저장한 변경은 앱을 열어 둔 기기에 자동으로 표시돼요. 파일로 전달하면 저장한 시점의 일정과 규칙이 담겨요.';
   }
   const option=(value,label,current) => `<option value="${e(value)}"${String(value)===String(current)?' selected':''}>${e(label)}</option>`;
@@ -1047,7 +1066,7 @@ window.careReady.then(function installEditor() {
     $('native-share').hidden=!canShare; $('share-error').hidden=true;
     share.querySelector('details').open=false; share.showModal();
     try {
-      const url=window.haruFamily ? window.careShare.home : await window.careShare.pack(data);
+      const url=window.haruFamily ? await window.haruFamily.helperLink() : await window.careShare.pack(data);
       if (file!==creating || !share.open) return;
       input.value=url; $('copy-link').disabled=false; $('send-link').hidden=typeof navigator.share!=='function';
       $('share-status').textContent=window.haruFamily?'주소를 열면 방 선택 화면이 먼저 나와요.':'';

@@ -62,11 +62,8 @@ async function pushAuthorization(jwk,key,audience) {
   return 'vapid t='+input+'.'+pushBase64(new Uint8Array(sig))+', k='+publicPushKey(jwk);
 }
 async function pushToHousehold(env,notice) {
-  const table=notice?'family_parent_device':'family_push_device';
-  const devices=notice
-    ?env.DB.prepare('SELECT endpoint,user_id,p256dh,auth FROM family_parent_device WHERE email=?').bind(env.HARU_PARENT_EMAIL.trim().toLowerCase())
-    :env.DB.prepare('SELECT d.endpoint,d.user_id FROM family_push_device d JOIN family_member m ON d.email=m.email');
-  const {results}=await devices.all();
+  const role=notice?'parent':'helper';
+  const {results}=await env.DB.prepare('SELECT endpoint,user_id,p256dh,auth FROM family_room_device WHERE role=?').bind(role).all();
   if (!results.length) return;
   const jwk=JSON.parse(env.HARU_PUSH_VAPID);
   const key=await crypto.subtle.importKey('jwk',jwk,{name:'ECDSA',namedCurve:'P-256'},false,['sign']);
@@ -84,7 +81,7 @@ async function pushToHousehold(env,notice) {
         const response=await fetch(endpoint,{method:'POST',redirect:'error',body,headers,signal:AbortSignal.timeout(5500)});
         await response.body?.cancel();
         if (response.status===404||response.status===410) {
-          await env.DB.prepare('DELETE FROM '+table+' WHERE endpoint=? AND user_id=?').bind(endpoint,device.user_id).run();
+          await env.DB.prepare('DELETE FROM family_room_device WHERE endpoint=? AND role=? AND user_id=?').bind(endpoint,role,device.user_id).run();
           return;
         }
         if (response.ok||response.status<500) return;
