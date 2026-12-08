@@ -70,7 +70,8 @@
     function clearLink() {
       const url=new URL(location.href);
       if (!url.searchParams.has('media')) return;
-      url.searchParams.delete('media');history.replaceState(history.state,'',url);
+      url.searchParams.delete('media');url.searchParams.set('view','parent');
+      history.replaceState(history.state,'',url);
     }
     async function openFile(id) {
       if (!/^[A-Za-z0-9_-]{1,90}$/.test(id)) return;
@@ -263,7 +264,7 @@
       $('family-strip').querySelector('strong').textContent=snapshot.role==='parent'?'부모님 가족방':snapshot.owner?'이모님 방 · 부모님 미리보기':'이모님 방';
       alerts=snapshot.role==='parent'?setupParentMedia():setupCaregiverAlerts({api,openDay,shortDay,pull:()=>pull(true),state:()=>snapshot});
       setupDeviceAlerts(api,snapshot);
-      if(snapshot.owner) { const a=$('role-switch');a.hidden=false;a.href=helperPreview?'/family':'/family?view=helper';a.textContent=helperPreview?'부모님 화면으로':'이모님 화면 미리보기'; }
+      if(snapshot.owner) { const a=$('role-switch');a.hidden=false;a.href=helperPreview?'/family?view=parent':'/family?view=helper';a.textContent=helperPreview?'부모님 화면으로':'이모님 화면 미리보기'; }
       window.addEventListener('online',updateVisible);
       window.addEventListener('offline',()=>{connected=false;connection('오프라인 · 다시 연결하면 갱신돼요.');});
       document.addEventListener('visibilitychange',updateVisible);setInterval(updateVisible,2500);

@@ -1,5 +1,6 @@
 // The build embeds the static notebook and icons in the Worker.
 const publicApp='https://kim30707.github.io/haru-care-notebook/';
+const familyRoom='https://haru-care-notebook-xtcv4bm.mr-kim4.chatgpt.site/family';
 export default {async fetch(request,env,ctx) {
   const {pathname}=new URL(request.url);
   if (pathname.startsWith('/api/')) return familyAPI(request,env,ctx);
@@ -8,6 +9,7 @@ export default {async fetch(request,env,ctx) {
   let body;
   if (['/','/family','/family/','/index.html'].includes(pathname)) {
     body=bundle.html.replace('<!-- family-runtime -->','<script src="/family-client.js" data-family-runtime></script>')
+      .replaceAll('href="'+familyRoom,'href="/family')
       .replace('id="open-public" href="?view=public"','id="open-public" href="'+publicApp+'?view=public"')
       .replaceAll('href="./manifest.webmanifest"','href="/manifest.webmanifest"').replaceAll('href="./icons/','href="/icons/');
     headers['Content-Type']='text/html; charset=utf-8';
@@ -17,7 +19,7 @@ export default {async fetch(request,env,ctx) {
     body=bundle.notifications;headers['Content-Type']='text/javascript; charset=utf-8';headers['Service-Worker-Allowed']='/family';
   } else if (pathname==='/manifest.webmanifest') {
     const manifest=JSON.parse(bundle.manifest);
-    manifest.start_url='/family'; manifest.id='/';manifest.scope='/';manifest.name='우리집 돌봄수첩 가족방';
+    manifest.start_url='/family?home=1'; manifest.id='/';manifest.scope='/';manifest.name='우리집 돌봄수첩 가족방';
     body=JSON.stringify(manifest);headers['Content-Type']='application/manifest+json';
   } else if (Object.hasOwn(bundle.icons,pathname)) {
     body=Uint8Array.from(atob(bundle.icons[pathname]),x=>x.charCodeAt(0));headers['Content-Type']='image/png';

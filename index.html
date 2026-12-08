@@ -17,11 +17,14 @@
 <script data-app-asset>
 (() => {
   const url = new URL(location.href);
-  if (!/^https?:$/.test(url.protocol) || url.hash) return;
+  if (!/^https?:$/.test(url.protocol) || /^#(?:care|import)=/.test(url.hash)) return;
   const query = url.searchParams;
-  const notebook = query.get('edit') === '1' || query.get('app') === '1' || query.get('view') === 'public';
-  const publicRoot = !document.querySelector('script[data-family-runtime]') && /\/(?:index\.html)?$/.test(url.pathname);
-  if (query.get('home') === '1' || (publicRoot && !notebook)) document.documentElement.dataset.screen = 'rooms';
+  const family = !!document.querySelector('script[data-family-runtime]');
+  const view = query.get('view');
+  const familyRoom = family && (view === 'parent' || view === 'helper' || query.get('media') || query.get('notice') === '1');
+  const notebook = familyRoom || view === 'public' || query.get('edit') === '1' || query.get('app') === '1';
+  const entry = family || /\/(?:index\.html)?$/.test(url.pathname);
+  if (query.get('home') === '1' || (entry && !notebook)) document.documentElement.dataset.screen = 'rooms';
 })();
 </script>
 <style>
@@ -231,7 +234,7 @@ html[data-screen=rooms] #book-main,html[data-screen=rooms] .mast-actions{display
   <h1 id="room-title">어느 방을 열까요?</h1>
   <p class="room-intro">가족방과 이모님 방은 허용된 계정으로 이용해요.</p>
   <nav class="room-links" aria-label="돌봄수첩 방 선택">
-    <a class="room-card room-parent" id="open-family" href="https://haru-care-notebook-xtcv4bm.mr-kim4.chatgpt.site/family"><span class="room-mark" aria-hidden="true">🏡</span><span><strong>부모님 가족방</strong><small>일정과 규칙을 바꾸고, 부탁을 남기거나 사진을 봐요.</small></span></a>
+    <a class="room-card room-parent" id="open-family" href="https://haru-care-notebook-xtcv4bm.mr-kim4.chatgpt.site/family?view=parent"><span class="room-mark" aria-hidden="true">🏡</span><span><strong>부모님 가족방</strong><small>일정과 규칙을 바꾸고, 부탁을 남기거나 사진을 봐요.</small></span></a>
     <a class="room-card room-helper" id="open-helper" href="https://haru-care-notebook-xtcv4bm.mr-kim4.chatgpt.site/family?view=helper"><span class="room-mark" aria-hidden="true">🧺</span><span><strong>이모님 방</strong><small>부모님 말씀을 확인하고, 사진과 영상을 보내요.</small></span></a>
     <a class="room-card room-public" id="open-public" href="?view=public"><span class="room-mark" aria-hidden="true">📖</span><span><strong>공개 앱</strong><small>로그인 없이 기본 일정과 생활 규칙을 살펴봐요.</small></span></a>
   </nav>
@@ -240,7 +243,7 @@ html[data-screen=rooms] #book-main,html[data-screen=rooms] .mast-actions{display
 <main class="wrap" id="book-main">
 <nav class="room-nav" aria-label="시작 화면"><a class="room-return" id="room-return" href="https://kim30707.github.io/haru-care-notebook/">방 선택</a></nav>
 <p id="offline-line" class="offline-line" role="status" hidden></p>
-<a id="family-entry" class="family-entry" href="https://haru-care-notebook-xtcv4bm.mr-kim4.chatgpt.site/family" data-app-asset><span><strong>우리 집 가족방</strong><small>규칙·부탁을 바로 전하고 돌봄 사진·영상을 봐요.</small></span><b>가족방 열기</b></a>
+<a id="family-entry" class="family-entry" href="https://haru-care-notebook-xtcv4bm.mr-kim4.chatgpt.site/family?view=parent" data-app-asset><span><strong>우리 집 가족방</strong><small>규칙·부탁을 바로 전하고 돌봄 사진·영상을 봐요.</small></span><b>가족방 열기</b></a>
 <div id="family-strip" class="family-strip" hidden data-family-runtime><strong>비공개 가족방</strong><span class="family-status" id="family-status" role="status"></span><a id="role-switch" class="family-anchor" hidden></a></div>
 <section id="parent-alert" class="room-alert" hidden data-family-runtime aria-label="새 부탁 알림"><strong>부모님이 새 부탁을 남겼어요</strong><p id="parent-alert-text" role="alert"></p><button type="button" class="button" id="parent-alert-open">부탁 보기</button> <button type="button" class="button" id="parent-alert-close">닫기</button></section>
 <section id="parent-notify" class="quick-send" hidden data-family-runtime><h3>사진·영상 알림</h3><p class="notify-note" id="parent-notify-status" role="status"></p><button id="parent-notify-toggle" class="button" type="button" hidden>사진·영상 알림 켜기</button></section>
@@ -361,6 +364,7 @@ html[data-screen=rooms] #book-main,html[data-screen=rooms] .mast-actions{display
 <script id="view-script">
 window.careReady=(async function installView() {
   'use strict';
+  window.addEventListener('hashchange',()=>location.reload());
   if (document.documentElement.dataset.screen==='rooms') {
     document.title='방 선택 · 우리집 돌봄수첩';
     if (!window.haruFamily) window.careShare.connectFamily(document.getElementById('open-family'),()=>JSON.parse(localStorage.getItem('kr.harucare.notebook.v1')));
@@ -430,7 +434,6 @@ window.careReady=(async function installView() {
     storageWarning('저장된 수첩을 읽지 못해 기본 화면을 열었어요. 편집에서 새로 저장할 수 있어요.');
     return null;
   }
-  window.addEventListener('hashchange',()=>location.reload());
   const fragment=location.hash;
   const query=new URLSearchParams(location.search);
   const onWeb=location.protocol==='https:'||location.protocol==='http:';
@@ -446,7 +449,10 @@ window.careReady=(async function installView() {
       if (live.state.role==='parent' && !live.state.book && fragment.startsWith('#import=')) {
         importedBook=(await window.careShare.unpack('#care='+fragment.slice(8))).book;
       }
-      if (fragment.startsWith('#import=')) history.replaceState(null,'',location.pathname+location.search);
+      if (fragment.startsWith('#import=')) {
+        const room=new URL(location.href);room.hash='';room.searchParams.delete('home');room.searchParams.set('view',live.state.role);
+        history.replaceState(null,'',room);
+      }
     } catch(error) {
       document.querySelectorAll('.week,.day-head,.sheet').forEach(n=>n.hidden=true);
       storageWarning(error.message);
@@ -785,7 +791,7 @@ window.careReady.then(function installEditor() {
   let draft, base, editingDay, tab, opener;
   const editor=$('editor'), share=$('share');
   if (window.haruFamily) {
-    share.querySelector('.share-body > p').textContent='초대받은 계정은 이 주소에서 일정, 부탁과 돌봄 사진을 함께 확인할 수 있어요.';
+    share.querySelector('.share-body > p').textContent='이 주소를 보내 주세요. 이모님은 시작 화면에서 ‘이모님 방’을 고르고 초대받은 계정으로 들어가면 돼요.';
     share.querySelector('.edit-note').textContent='가족방에서 저장한 변경은 앱을 열어 둔 기기에 자동으로 표시돼요. 파일로 전달하면 저장한 시점의 일정과 규칙이 담겨요.';
   }
   const option=(value,label,current) => `<option value="${e(value)}"${String(value)===String(current)?' selected':''}>${e(label)}</option>`;
@@ -987,10 +993,10 @@ window.careReady.then(function installEditor() {
     $('native-share').hidden=!canShare; $('share-error').hidden=true;
     share.querySelector('details').open=false; share.showModal();
     try {
-      const url=window.haruFamily ? location.origin+'/family' : await window.careShare.pack(data);
+      const url=window.haruFamily ? window.careShare.home : await window.careShare.pack(data);
       if (file!==creating || !share.open) return;
       input.value=url; $('copy-link').disabled=false; $('send-link').hidden=typeof navigator.share!=='function';
-      $('share-status').textContent=window.haruFamily?'이 가족방 주소는 초대받은 계정으로 열어요.':'';
+      $('share-status').textContent=window.haruFamily?'주소를 열면 방 선택 화면이 먼저 나와요.':'';
     } catch {
       if (file!==creating || !share.open) return;
       $('share-status').textContent='이 수첩은 파일로 전달해 주세요.'; share.querySelector('details').open=true;
@@ -1027,7 +1033,7 @@ window.careReady.then(function installEditor() {
   $('share-button').addEventListener('click',event=>openShare(event.currentTarget));
 });
 </script>
-<dialog id="install-dialog" data-install-ui aria-labelledby="install-title"><div class="editor-title"><h2 id="install-title">홈 화면에 앱 설치</h2><button class="small-button" type="button" data-close>닫기</button></div><div class="share-body install-body"><p id="install-state" role="status" hidden></p><button class="button primary" id="native-install" type="button" hidden>이 기기에 설치</button><h3>안드로이드</h3><p>Chrome에서 오른쪽 위 ⋮ 메뉴를 열고 ‘설치 및 바로가기 만들기’에서 ‘설치’를 누르세요. 기기에 따라 ‘홈 화면에 추가’로 표시돼요.</p><h3>아이폰</h3><p>Safari에서 공유 버튼을 누르고 ‘홈 화면에 추가’를 선택하세요. ‘웹 앱으로 열기’가 보이면 켠 뒤 ‘추가’를 누르세요.</p><p class="edit-note">카카오톡 안에서 설치 메뉴가 보이지 않으면 Chrome이나 Safari로 열어 주세요.</p><div id="install-rooms" hidden><h3>가족방 알림도 받을 때</h3><p>휴대폰에서 사용할 방을 열고 그 방을 홈 화면에 추가하세요.</p><p><a class="manual-link" href="https://haru-care-notebook-xtcv4bm.mr-kim4.chatgpt.site/family?install=1">부모님 가족방 설치 안내</a> · <a class="manual-link" href="https://haru-care-notebook-xtcv4bm.mr-kim4.chatgpt.site/family?view=helper&amp;install=1">이모님 방 설치 안내</a></p></div><p id="offline-status" class="edit-note"></p></div></dialog>
+<dialog id="install-dialog" data-install-ui aria-labelledby="install-title"><div class="editor-title"><h2 id="install-title">홈 화면에 앱 설치</h2><button class="small-button" type="button" data-close>닫기</button></div><div class="share-body install-body"><p id="install-state" role="status" hidden></p><button class="button primary" id="native-install" type="button" hidden>이 기기에 설치</button><h3>안드로이드</h3><p>Chrome에서 오른쪽 위 ⋮ 메뉴를 열고 ‘설치 및 바로가기 만들기’에서 ‘설치’를 누르세요. 기기에 따라 ‘홈 화면에 추가’로 표시돼요.</p><h3>아이폰</h3><p>Safari에서 공유 버튼을 누르고 ‘홈 화면에 추가’를 선택하세요. ‘웹 앱으로 열기’가 보이면 켠 뒤 ‘추가’를 누르세요.</p><p class="edit-note">카카오톡 안에서 설치 메뉴가 보이지 않으면 Chrome이나 Safari로 열어 주세요.</p><div id="install-rooms" hidden><h3>가족방 알림도 받을 때</h3><p>휴대폰에서 사용할 방을 열고 그 방을 홈 화면에 추가하세요.</p><p><a class="manual-link" href="https://haru-care-notebook-xtcv4bm.mr-kim4.chatgpt.site/family?view=parent&amp;install=1">부모님 가족방 설치 안내</a> · <a class="manual-link" href="https://haru-care-notebook-xtcv4bm.mr-kim4.chatgpt.site/family?view=helper&amp;install=1">이모님 방 설치 안내</a></p></div><p id="offline-status" class="edit-note"></p></div></dialog>
 <dialog id="import-dialog" data-install-ui aria-labelledby="import-title"><div class="editor-title"><h2 id="import-title">받은 링크 열기</h2><button class="small-button" type="button" data-close>닫기</button></div><form id="import-form" class="share-body"><p>부모님이 보낸 가장 최근 링크를 붙여넣으면 홈 화면 앱에서도 그 일정이 열려요.</p><label class="field">이모님용 링크<input id="received-url" type="url" required spellcheck="false" autocomplete="off"></label><p id="import-error" class="edit-error" role="alert"></p><button class="button primary" type="submit">수첩 열기</button></form></dialog>
 <script data-install-ui>
 (function installPwa() {
