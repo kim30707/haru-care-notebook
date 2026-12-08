@@ -132,7 +132,7 @@
         <button class="button primary" id="media-send" type="submit" disabled>부모님께 보내기</button>
         <button class="button" type="button" id="clear-media" hidden>선택 취소</button>
       </form><p id="upload-status" class="journal-status" role="status"></p></section>
-      <details id="unread-box" class="helper-settings" hidden><summary id="unread-label"></summary><ul id="unread-list" class="unread-list"></ul></details>
+      <details id="unread-box" class="helper-settings" hidden open><summary id="unread-label"></summary><ul id="unread-list" class="unread-list"></ul></details>
       <details id="notify-settings" class="helper-settings"><summary>휴대폰 알림 설정</summary>
       <p class="notify-note" id="notify-status" role="status"></p><button id="notify-toggle" class="button" type="button" hidden>휴대폰 알림 켜기</button></details>`;
     news.innerHTML=`<p id="family-message" class="family-message" role="status"></p>
@@ -219,7 +219,13 @@
     const current=snapshot.day===date,requests=current?snapshot.requests:[],media=current?snapshot.media:[];
     const isParent=snapshot.role==='parent',pending=requests.filter(t=>!t.confirmed).length;
     const pendingTotal=isParent?pending:(snapshot.unreadCount||0);
-    const tab=document.querySelector('[data-scope="news"]'); if (tab) { tab.textContent=pendingTotal?'가족 소식 '+pendingTotal:'가족 소식'; tab.setAttribute('aria-label','가족 소식, 미확인 부탁 '+pendingTotal+'개'); }
+    const tab=document.querySelector('[data-scope="news"]');
+    if (tab) {
+      let badge=tab.querySelector('.tab-badge');
+      if (pendingTotal&&!badge) { badge=document.createElement('b');badge.className='tab-badge';badge.setAttribute('aria-hidden','true');tab.append(badge); }
+      if (badge) { if (pendingTotal) badge.textContent=pendingTotal>99?'99+':String(pendingTotal); else badge.remove(); }
+      tab.setAttribute('aria-label','가족 소식, 미확인 부탁 '+pendingTotal+'개');
+    }
     $('helper-desk').hidden=!show||isParent;
     if (alerts) alerts.render(snapshot);
     if (!show) return;
@@ -242,8 +248,8 @@
       requestsKey=rk;
       $('request-list').innerHTML=requests.map(t=>{
         const label=t.confirmed?'확인 취소':'✓ 부탁 확인';
-        const btnClass=isParent?'small-button':'small-button'+(t.confirmed?'':' primary');
-        return `<li class="news-row"><div><p>${escape(t.text)}</p><small>${t.confirmed?'✓ 이모님 확인함':'이모님 확인 전'}</small></div><button type="button" class="${btnClass}" data-id="${escape(t.id)}" data-action="${isParent?'remove':'ack'}">${isParent?'삭제':label}</button></li>`;
+        const btnClass=isParent?'small-button danger':'small-button'+(t.confirmed?'':' primary');
+        return `<li class="news-row${t.confirmed?' is-done':''}"><div><p>${escape(t.text)}</p><small>${t.confirmed?'✓ 이모님 확인함':'이모님 확인 전'}</small></div><button type="button" class="${btnClass}" data-id="${escape(t.id)}" data-action="${isParent?'remove':'ack'}">${isParent?'삭제':label}</button></li>`;
       }).join('') || `<li class="next-empty">${current?'이 날짜에 보낸 부탁이 없어요.':'부탁을 불러오고 있어요.'}</li>`;
     }
     const mk=JSON.stringify([current,media]);

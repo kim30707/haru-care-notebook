@@ -1,7 +1,7 @@
 'use strict';
 const base=new URL('./',self.registration.scope);
 const cachePrefix='haru-care-shell:'+base.href+':';
-const cacheName=cachePrefix+'v6';
+const cacheName=cachePrefix+'v7';
 const shell=new URL('index.html',base).href;
 const resources=['index.html','manifest.webmanifest','icons/notebook-192.png','icons/notebook-512.png','icons/notebook-maskable.png','icons/notebook-touch.png','guide.pdf'].map(path=>new URL(path,base).href);
 self.addEventListener('install',event=>{
