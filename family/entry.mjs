@@ -19,9 +19,8 @@ export default {async fetch(request,env,ctx) {
       const role=view==='helper'||searchParams.get('notice')==='1'?'helper':'parent';
       try {
         if (!await roomIdentity(request,env,role)) {
-          const cfg=roomConfig(env),linked=await linkedRoom(request,cfg,role);
-          const numeric=/^\d+$/.test(cfg[role].password);
-          const attrs='data-screen="locked" data-room-role="'+role+'" data-room-link="'+(linked?'ready':'required')+'" data-room-numeric="'+(numeric?'yes':'no')+'"';
+          const credential=await roomCredential(env.DB,roomConfig(env),role);
+          const attrs='data-screen="locked" data-room-role="'+role+'" data-room-numeric="'+(credential.numeric?'yes':'no')+'"';
           body=body.replace('<html lang="ko">','<html lang="ko" '+attrs+'>');
         }
       } catch {

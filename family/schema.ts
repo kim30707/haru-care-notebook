@@ -39,3 +39,8 @@ export const roomDevice=sqliteTable('family_room_device',{
   endpoint:text('endpoint').primaryKey(),role:text('role').notNull(),user_id:text('user_id').notNull(),
   p256dh:text('p256dh'),auth:text('auth')
 },t=>[index('room_device_role').on(t.role)]);
+
+export const roomPassword=sqliteTable('family_room_password',{
+  role:text('role').primaryKey(),revision:integer('revision').notNull(),
+  salt:text('salt').notNull(),verifier:text('verifier').notNull(),numeric:integer('numeric').notNull()
+},t=>[check('room_password_role',sql`${t.role} IN ('parent','helper')`)]);

@@ -163,8 +163,9 @@ async function deviceAlerts(request,env,person) {
   } else {
     requireValue(env.HARU_PUSH_VAPID,503,'휴대폰 알림을 준비하고 있어요.');
     if (isParent) requireValue(await validDeviceKeys(keys),400,'기기 알림 연결을 다시 설정해 주세요.');
-    await env.DB.prepare('INSERT INTO family_room_device(endpoint,role,user_id,p256dh,auth) VALUES(?,?,?,?,?) ON CONFLICT(endpoint) DO UPDATE SET role=excluded.role,user_id=excluded.user_id,p256dh=excluded.p256dh,auth=excluded.auth')
-      .bind(endpoint,person.role,person.who,isParent?keys.p256dh:null,isParent?keys.auth:null).run();
+    const stored=await env.DB.prepare('INSERT INTO family_room_device(endpoint,role,user_id,p256dh,auth) SELECT ?,?,?,?,? WHERE EXISTS (SELECT 1 FROM family_room_session WHERE digest=? AND role=? AND expires>?) ON CONFLICT(endpoint) DO UPDATE SET role=excluded.role,user_id=excluded.user_id,p256dh=excluded.p256dh,auth=excluded.auth')
+      .bind(endpoint,person.role,person.who,isParent?keys.p256dh:null,isParent?keys.auth:null,person.digest,person.role,Date.now()).run();
+    requireValue(stored.meta.changes===1,401,'방을 다시 열어 알림을 설정해 주세요.');
   }
   return json({saved:true});
 }
@@ -226,12 +227,12 @@ export async function familyAPI(request,env,ctx) {
   try {
     const url=new URL(request.url),path=url.pathname,method=request.method;
     if (!['GET','HEAD'].includes(method)) requireValue(request.headers.get('Origin')===url.origin && request.headers.get('X-Haru-Action')==='family',403,'가족방 화면에서 다시 시도해 주세요.');
-    if (['/api/room-link','/api/room-open','/api/room-lock'].includes(path)&&method==='POST') return await roomAccess(request,env,path);
+    if (['/api/room-open','/api/room-lock'].includes(path)&&method==='POST') return await roomAccess(request,env,path);
     const person=await identity(request,env);
+    if (path==='/api/room-password' && method==='PUT') return await changeRoomPassword(request,env,person);
     if (path==='/api/helper-link'&&method==='GET') {
       parent(person.role);
-      const invite=roomConfig(env).helper.invite;
-      return json({url:invite?publicApp+'#join=helper.'+invite:publicApp});
+      return json({url:publicApp});
     }
     if (path==='/api/state'&&method==='GET') return await state(request,env.DB,dateKey(url.searchParams.get('date')),person);
     if (path==='/api/book'&&method==='PUT') return await saveBook(request,env.DB,person.role);

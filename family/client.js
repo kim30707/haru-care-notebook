@@ -60,6 +60,41 @@
   function notice(s,error=false) {
     const line=$('family-message'); line.className=error?'family-error':'family-message'; line.textContent=s;
   }
+  function setupRoomPasswords(role) {
+    const dialog=$('room-password-dialog'), form=$('change-room-password');
+    const target=$('password-target'), feedback=$('room-change-status'), submit=$('save-room-password');
+    const current=$('current-room-password'), next=$('new-room-password'), confirm=$('confirm-room-password');
+    const isParent=role==='parent';
+    $('password-settings').onclick=()=>{
+      form.reset();target.value=role;feedback.textContent='';
+      $('password-target-field').hidden=!isParent;
+      $('current-password-label').textContent=isParent?'현재 부모님 방 비밀번호':'현재 이모님 방 비밀번호';
+      dialog.showModal();
+    };
+    $('close-password-settings').onclick=()=>dialog.close();
+    dialog.addEventListener('close',()=>{form.reset();feedback.textContent='';});
+    form.onsubmit=async event=>{
+      event.preventDefault();
+      if (submit.disabled) return;
+      feedback.textContent='';
+      if (next.value!==confirm.value) {
+        feedback.textContent='새 비밀번호를 두 칸에 똑같이 입력해 주세요.';confirm.focus();return;
+      }
+      const changedRole=isParent?target.value:role;
+      submit.disabled=true;
+      try {
+        const {value}=await api('/api/room-password',{method:'PUT',
+          headers:{'Content-Type':'application/json','X-Haru-Action':'family'},
+          body:JSON.stringify({role:changedRole,currentPassword:current.value,newPassword:next.value})});
+        current.value='';next.value='';confirm.value='';
+        if (!value.changed) {feedback.textContent='이미 이 비밀번호를 사용하고 있어요.';return;}
+        if (changedRole===role) {
+          const url=new URL(location.href);url.searchParams.set('passwordChanged','1');location.replace(url);
+        } else feedback.textContent='이모님 방 비밀번호를 변경했어요. 이모님께 새 비밀번호를 알려 주세요.';
+      } catch(error) {feedback.textContent=error.message;}
+      finally {submit.disabled=false;}
+    };
+  }
   function setupParentMedia() {
     const dialog=$('media-viewer'),file=$('viewer-file'),original=$('viewer-original'),banner=$('new-media-alert');
     let generation=0,shownId='',bannerId='',previous=null,lastTime=0;
@@ -265,6 +300,7 @@
       $('family-strip').querySelector('strong').textContent=snapshot.role==='parent'?'부모님 가족방':'이모님 방';
       alerts=snapshot.role==='parent'?setupParentMedia():setupCaregiverAlerts({api,openDay,shortDay,pull:()=>pull(true),state:()=>snapshot});
       setupDeviceAlerts(api,snapshot);
+      setupRoomPasswords(snapshot.role);
       $('lock-room').onclick=async()=>{
         const button=$('lock-room');button.disabled=true;
         try { await api('/api/room-lock',{method:'POST',headers:{'Content-Type':'application/json','X-Haru-Action':'family'},body:JSON.stringify({role:snapshot.role})});location.replace('/?home=1'); }
