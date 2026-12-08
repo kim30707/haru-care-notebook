@@ -92,10 +92,12 @@ async function state(request,db,date,person) {
   const isParent=person.role==='parent';
   queries.push(isParent?db.prepare('SELECT email FROM family_member ORDER BY email'):
     db.prepare('SELECT id,day,text,created,COUNT(*) OVER () AS total FROM family_request WHERE confirmed=0 ORDER BY created DESC,id DESC LIMIT 25'));
-  const [version,book,facts,tasks,media,extra]=await db.batch(queries);
+  if (isParent) queries.push(db.prepare('SELECT id,mime,created FROM family_media ORDER BY created DESC,id DESC LIMIT 20'));
+  const [version,book,facts,tasks,media,extra,recent]=await db.batch(queries);
   const current=version.results[0]?.revision??0,record=book.results[0];
   return json({day:date,role:person.role,owner:person.owner,book:record?JSON.parse(record.content):null,bookRev:record?.revision??0,
     facts:Object.fromEntries(facts.results.map(f=>[f.key,f.value])),requests:tasks.results,
+    recentMedia:recent?.results,
     members:isParent?extra.results.map(m=>m.email):undefined,
     unread:isParent?undefined:extra.results.map(({total,...item})=>item),
     unreadCount:isParent?undefined:(extra.results[0]?.total||0),
@@ -146,19 +148,27 @@ async function changeRequest(request,env,ctx,date,task,person) {
   return json({saved:true});
 }
 async function deviceAlerts(request,env,person) {
-  requireValue(person.role==='helper',403,'이모님 방에서 알림을 설정해 주세요.');
   if (request.method==='GET') {
     requireValue(env.HARU_PUSH_VAPID,503,'휴대폰 알림을 준비하고 있어요.');
     return json({key:publicPushKey(JSON.parse(env.HARU_PUSH_VAPID))});
   }
-  requireValue(!person.owner,403,'초대받은 이모님 계정에서 휴대폰 알림을 켜 주세요.');
-  const {endpoint}=await readJSON(request);
+  const isParent=person.role==='parent';
+  requireValue(isParent||!person.owner,403,'초대받은 이모님 계정에서 휴대폰 알림을 켜 주세요.');
+  const {endpoint,keys,check}=await readJSON(request);
   requireValue(pushEndpoint(endpoint),400,'이 브라우저의 휴대폰 알림 주소를 등록할 수 없어요.');
+  const table=isParent?'family_parent_device':'family_push_device';
   if (request.method==='DELETE') {
-    await env.DB.prepare('DELETE FROM family_push_device WHERE endpoint=? AND user_id=?').bind(endpoint,person.who).run();
+    await env.DB.prepare('DELETE FROM '+table+' WHERE endpoint=? AND user_id=? AND email=?').bind(endpoint,person.who,person.email).run();
+  } else if (check===true) {
+    const row=await env.DB.prepare('SELECT 1 AS registered FROM '+table+' WHERE endpoint=? AND user_id=? AND email=?').bind(endpoint,person.who,person.email).first();
+    return json({subscribed:!!row});
   } else {
     requireValue(env.HARU_PUSH_VAPID,503,'휴대폰 알림을 준비하고 있어요.');
-    await env.DB.prepare('INSERT INTO family_push_device(endpoint,user_id,email) VALUES(?,?,?) ON CONFLICT(endpoint) DO UPDATE SET user_id=excluded.user_id,email=excluded.email').bind(endpoint,person.who,person.email).run();
+    if (isParent) requireValue(await validDeviceKeys(keys),400,'기기 알림 연결을 다시 설정해 주세요.');
+    const other=isParent?'family_push_device':'family_parent_device';
+    const save=isParent?env.DB.prepare('INSERT INTO family_parent_device(endpoint,user_id,email,p256dh,auth) VALUES(?,?,?,?,?) ON CONFLICT(endpoint) DO UPDATE SET user_id=excluded.user_id,email=excluded.email,p256dh=excluded.p256dh,auth=excluded.auth').bind(endpoint,person.who,person.email,keys.p256dh,keys.auth)
+      :env.DB.prepare('INSERT INTO family_push_device(endpoint,user_id,email) VALUES(?,?,?) ON CONFLICT(endpoint) DO UPDATE SET user_id=excluded.user_id,email=excluded.email').bind(endpoint,person.who,person.email);
+    await env.DB.batch([env.DB.prepare('DELETE FROM '+other+' WHERE endpoint=?').bind(endpoint),save]);
   }
   return json({saved:true});
 }
@@ -180,6 +190,9 @@ async function upload(request,env,date,uploadId,person,ctx) {
       ctx.waitUntil(env.BUCKET.delete(key));
       const existing=await find();
       requireValue(existing?.author===person.who && existing.day===date,413,'가족방 파일 보관 용량(512MB)을 확인해 주세요.');
+    } else {
+      const notice={kind:'parent-media',id:uploadId,type:mime.startsWith('video/')?'video':'photo'};
+      ctx.waitUntil(pushToHousehold(env,notice).catch(()=>console.warn('Family media notification dispatch unavailable')));
     }
   } catch (e) {
     // Only discard this upload if the DB confirms that it did not commit.
@@ -235,6 +248,12 @@ export async function familyAPI(request,env,ctx) {
       if (kind==='facts'&&!item&&method==='PUT') return await saveFact(request,env.DB,date);
       if (kind==='requests'&&((!item&&method==='POST')||(item&&['PATCH','DELETE'].includes(method)))) return await changeRequest(request,env,ctx,date,item,person);
       if (kind==='media'&&item&&method==='PUT') return await upload(request,env,date,item,person,ctx);
+    }
+    m=/^\/api\/media\/([A-Za-z0-9_-]{1,90})\/info$/.exec(path);
+    if (m && method==='GET') {
+      const file=await env.DB.prepare('SELECT id,day,name,mime FROM family_media WHERE id=?').bind(m[1]).first();
+      requireValue(file,404,'이 파일은 가족방에서 삭제되었어요.');
+      return json(file);
     }
     m=/^\/api\/media\/([A-Za-z0-9_-]{1,90})$/.exec(path);
     if (m && ['GET','HEAD','DELETE'].includes(method)) return await mediaFile(request,env,m[1],person);

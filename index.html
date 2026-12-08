@@ -124,24 +124,21 @@ legend{padding:0 .3rem;font-weight:700}
 @media(max-width:360px){.mast .wrap{flex-wrap:wrap}.week-nav button{font-size:.8rem;padding:.25rem .32rem;min-width:2.4rem}.stage-body{grid-column:1/-1}.day-head{align-items:flex-end}.brand{font-size:.98rem}}
 @media print{body{background:white}main{padding:0}.mast .controls,.week,.scope,dialog,.toast{display:none!important}.wrap{width:100%}.sheet{box-shadow:none}.stage{break-inside:avoid}}
 .manual-link{font-size:.94rem;font-weight:650;color:var(--forest);text-underline-offset:.2em}.manual-foot{margin:.95rem .2rem}.share-address{margin:.8rem 0}.share-address input{font-family:inherit}.share-status{min-height:1.4em;margin-top:.7rem;color:var(--forest);font-size:.92rem}
-.app-tools{display:flex;flex-wrap:wrap;align-items:center;gap:.3rem .7rem;margin:0 0 .7rem}.app-tools button,.app-tools a{min-height:2.6rem;display:inline-flex;align-items:center;padding:.35rem .6rem}.app-tools button{border-radius:.55rem;background:#e2eadf;font-weight:650;font-size:.92rem}.install-body h3{margin:.8rem 0 .2rem;font-size:1rem}.install-body p{margin-bottom:.65rem}
+.install-body h3{margin:.8rem 0 .2rem;font-size:1rem}.install-body p{margin-bottom:.65rem}
 .rule{min-height:3.6rem;align-items:center;gap:.75rem}
 .rule input{width:1.55rem;height:1.55rem;margin:0;flex-shrink:0}
 .clock{font-size:1.27rem;letter-spacing:-.025em}
-.week-nav button,.app-tools button,.small-button,.chip{min-height:2.75rem}
+.week-nav button,.small-button,.chip{min-height:2.75rem}
 @media(max-width:600px){
   .rule{padding:.72rem .75rem;font-size:1.04rem}
   .event{min-height:2.35rem}
 }
-#tools-dialog .app-tools{display:grid;margin:0;padding:.7rem;gap:.35rem}
-#tools-dialog .app-tools button,#tools-dialog .app-tools a{justify-content:flex-start;min-height:3rem;text-align:left;border-radius:.65rem;background:#eff4ed;color:var(--forest);padding:.55rem 1rem;text-decoration:none;font-size:1rem}
 @media(max-width:600px){
   main{padding-bottom:calc(5.5rem + env(safe-area-inset-bottom))}
   .scope{position:fixed;z-index:3;bottom:0;left:0;right:0;background:var(--paper);border:0;border-top:1px solid var(--line);border-radius:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.3rem;padding:.4rem .65rem calc(.4rem + env(safe-area-inset-bottom));box-shadow:0 -3px 14px #183f3110}
   .scope .chip{min-height:3rem;font-size:.98rem}
   .scope .chip[aria-pressed=true]{background:var(--forest);color:white;box-shadow:none}
   .toast{bottom:calc(4.2rem + env(safe-area-inset-bottom))}
-  #tools-dialog{margin:auto 0 0;width:100%;max-width:100%;border-radius:1.1rem 1.1rem 0 0;padding-bottom:env(safe-area-inset-bottom)}
 }
 @media print{.scope{display:none}}
 .mast-actions,.heading-count,.event-detail{display:flex;align-items:center;gap:.55rem}
@@ -206,10 +203,30 @@ html[data-screen=rooms] #book-main,html[data-screen=rooms] .mast-actions{display
 .file-summary,.notify-note{font-size:.93rem;color:var(--muted);margin:.4rem 0}.unread-list{margin:.35rem 0 0;padding:0;list-style:none}.unread-list button{text-align:left;white-space:pre-wrap;margin:.1rem 0;width:100%}.unread-list small{display:block;color:var(--muted)}
 @media(max-width:600px){.room-home{padding:1.8rem 1rem}.room-card{padding:.9rem;gap:.8rem}.room-mark{height:2.75rem;width:2.75rem}.room-intro{margin-bottom:1.2rem}}
 @media print{.room-nav,.room-share{display:none}}
+.mast .wrap{display:grid;grid-template-columns:auto 1fr;gap:.25rem .65rem}
+.quick-tools{display:flex;gap:.45rem;justify-self:end;align-items:center}
+.quick-tool{border:1px solid #b2c9bc;border-radius:.7rem;background:#f0f6ef;color:var(--forest);display:inline-flex;gap:.35rem;align-items:center;justify-content:center;min-height:44px;padding:.35rem .78rem;font-weight:700;text-decoration:none;white-space:nowrap}
+.quick-tool:hover,.quick-tool:focus-visible{border-color:var(--forest);background:#e1eee1}
+.quick-tool>span[aria-hidden]{font-size:1.1rem;line-height:1}
+.visually-hidden{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.mast-actions{grid-column:1/-1}.mast-actions:has(.controls:empty):has(#import-button[hidden]),.mast-actions:has(.controls:empty):not(:has(#import-button)){display:none}
+#parent-notify .notify-note{max-width:48rem}#parent-notify h3{font-size:1.06rem}
+#media-viewer{width:min(42rem,calc(100% - 1.2rem));max-height:90dvh;overflow:auto}
+.media-viewer-body{padding:.85rem 1.05rem}.media-viewer-body img,.media-viewer-body video{width:100%;max-height:58dvh;object-fit:contain;display:block;border-radius:.5rem;background:#ecf0eb}.media-viewer-body p{margin:.35rem 0;overflow-wrap:anywhere}.media-viewer-body a{display:inline-flex;align-items:center;min-height:44px;color:var(--forest)}
+@media(max-width:510px){.quick-tools{gap:.3rem}.quick-tool{font-size:.88rem;padding:.3rem .52rem}}
+@media(max-width:375px){.quick-tool>span[aria-hidden]{display:none}.quick-tool{padding:.3rem .42rem}}
+@media print{.quick-tools,.mast-actions,#parent-notify{display:none!important}}
 </style>
 </head>
 <body>
-<header class="mast"><div class="wrap"><div class="brand"><span class="book-icon" aria-hidden="true"></span>우리집 돌봄수첩</div><div class="mast-actions"><div id="controls" class="controls"></div><button class="button" id="open-tools" type="button" aria-haspopup="dialog">더보기</button></div></div></header>
+<header class="mast"><div class="wrap">
+  <div class="brand"><span class="book-icon" aria-hidden="true"></span>우리집 돌봄수첩</div>
+  <nav class="quick-tools" aria-label="수첩 이용 안내">
+    <a class="quick-tool" id="help-link" href="https://kim30707.github.io/haru-care-notebook/guide.pdf" target="_blank" rel="noopener noreferrer"><span aria-hidden="true">▤</span> 사용설명서<span class="visually-hidden"> PDF, 새 창</span></a>
+    <a class="quick-tool" id="install-button" href="https://kim30707.github.io/haru-care-notebook/?home=1&amp;install=1"><span aria-hidden="true">↓</span> 앱 설치</a>
+  </nav>
+  <div class="mast-actions"><div id="controls" class="controls"></div><button class="button" type="button" id="import-button" data-install-ui hidden>받은 링크 열기</button></div>
+</div></header>
 <main class="room-home" id="room-hub" data-app-asset aria-labelledby="room-title">
   <h1 id="room-title">어느 방을 열까요?</h1>
   <p class="room-intro">가족방과 이모님 방은 허용된 계정으로 이용해요.</p>
@@ -226,6 +243,9 @@ html[data-screen=rooms] #book-main,html[data-screen=rooms] .mast-actions{display
 <a id="family-entry" class="family-entry" href="https://haru-care-notebook-xtcv4bm.mr-kim4.chatgpt.site/family" data-app-asset><span><strong>우리 집 가족방</strong><small>규칙·부탁을 바로 전하고 돌봄 사진·영상을 봐요.</small></span><b>가족방 열기</b></a>
 <div id="family-strip" class="family-strip" hidden data-family-runtime><strong>비공개 가족방</strong><span class="family-status" id="family-status" role="status"></span><a id="role-switch" class="family-anchor" hidden></a></div>
 <section id="parent-alert" class="room-alert" hidden data-family-runtime aria-label="새 부탁 알림"><strong>부모님이 새 부탁을 남겼어요</strong><p id="parent-alert-text" role="alert"></p><button type="button" class="button" id="parent-alert-open">부탁 보기</button> <button type="button" class="button" id="parent-alert-close">닫기</button></section>
+<section id="parent-notify" class="quick-send" hidden data-family-runtime><h3>사진·영상 알림</h3><p class="notify-note" id="parent-notify-status" role="status"></p><button id="parent-notify-toggle" class="button" type="button" hidden>사진·영상 알림 켜기</button></section>
+<section id="new-media-alert" class="room-alert" hidden data-family-runtime aria-label="새 돌봄 사진·영상"><strong id="new-media-text" role="status"></strong><p>가족방에 도착했어요.</p><button class="button" type="button" id="new-media-open">바로 보기</button> <button class="button" type="button" id="new-media-close">닫기</button></section>
+<dialog id="media-viewer" data-family-runtime aria-labelledby="viewer-title"><div class="editor-title"><h2 id="viewer-title">돌봄 사진·영상</h2><button class="small-button" type="button" id="viewer-close">닫기</button></div><div class="media-viewer-body"><p id="viewer-meta"></p><div id="viewer-file"></div><p id="viewer-status" role="status"></p><a id="viewer-original" target="_blank" rel="noopener noreferrer" hidden>원본 파일 열기</a></div></dialog>
 <div id="helper-desk" hidden data-family-runtime></div>
 <section class="week" aria-label="돌봄 달력">
   <div class="week-top"><div><p id="month" class="month"></p><h1 id="week-heading">이번 주 일정</h1></div><nav class="week-nav" aria-label="주 이동"><button type="button" data-move="-7">지난주</button><button type="button" class="today" data-move="today">오늘</button><button type="button" data-move="7">다음 주</button></nav></div>
@@ -239,7 +259,6 @@ html[data-screen=rooms] #book-main,html[data-screen=rooms] .mast-actions{display
 <details id="journal" class="journal" hidden><summary>돌봄일지</summary><label class="field" for="journal-note">부모님께 남길 메모<textarea id="journal-note" rows="3" maxlength="600" placeholder="오늘 함께한 일이나 전할 내용을 적어 주세요."></textarea></label><div class="journal-actions"><button type="button" class="button primary" id="journal-save">메모 저장</button><button type="button" class="button" id="journal-copy">인계 내용 복사</button></div><p id="journal-hint" class="journal-hint"></p><p id="journal-status" class="journal-status" role="status"></p><label class="field" id="journal-manual" hidden>복사할 인계 내용<textarea id="journal-output" readonly></textarea></label></details>
 <noscript id="fallback"><div class="fallback">날짜를 선택하고 체크를 저장하려면 이 파일을 웹 브라우저에서 열어 주세요.</div></noscript>
 </main>
-<dialog id="tools-dialog" aria-labelledby="tools-title"><div class="editor-title"><h2 id="tools-title">더보기</h2><button class="small-button" id="close-tools" type="button">닫기</button></div><nav class="app-tools" aria-label="수첩 도구"><button type="button" id="install-button" data-install-ui hidden>앱 설치</button><button type="button" id="import-button" data-install-ui hidden>받은 링크 열기</button><a class="manual-link" id="help-link" href="https://kim30707.github.io/haru-care-notebook/guide.pdf" target="_blank" rel="noopener noreferrer">사용설명서 (PDF)</a></nav></dialog>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 <script id="seed" type="application/json">{"viewer":false,"book":null}</script>
 <script id="share-format">
@@ -367,12 +386,6 @@ window.careReady=(async function installView() {
   const periods = {all:'매일', attendance:'등원하는 날', weekdays:'평일', weekend:'주말'};
   const sessionValues = new Map();
   const $ = id => document.getElementById(id);
-  const toolsDialog=$('tools-dialog');
-  $('open-tools').addEventListener('click',()=>toolsDialog.showModal());
-  $('close-tools').addEventListener('click',()=>toolsDialog.close());
-  toolsDialog.querySelector('nav').addEventListener('click',event=>{
-    if (event.target.closest('button,a')) toolsDialog.close();
-  },true);
   const escape = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
   const makeId = () => globalThis.crypto?.randomUUID?.() ?? Date.now().toString(36) + Math.random().toString(36).slice(2);
   const freshSchedule = () => ({drop:'',pickup:'',pickupNote:'',off:false,noClass:false,lessons:[]});
@@ -947,6 +960,7 @@ window.careReady.then(function installEditor() {
     doc.querySelectorAll('[data-owner-only],[data-app-asset],[data-install-ui],[data-family-runtime]').forEach(node=>node.remove());
     delete doc.dataset.family;
     doc.querySelector('#room-return').href=window.careShare.home;
+    doc.querySelector('#install-button').removeAttribute('aria-haspopup');
     for (const id of ['controls','days','month','counter','timeline','date-label','toast','storage-warning','next-lines','child-filter','journal-note','journal-output','journal-status','offline-line']) doc.querySelector('#'+id).replaceChildren();
     doc.querySelector('#journal').open=false;
     doc.querySelector('#journal-manual').hidden=true;
@@ -1013,7 +1027,7 @@ window.careReady.then(function installEditor() {
   $('share-button').addEventListener('click',event=>openShare(event.currentTarget));
 });
 </script>
-<dialog id="install-dialog" data-install-ui aria-labelledby="install-title"><div class="editor-title"><h2 id="install-title">홈 화면에 앱 설치</h2><button class="small-button" type="button" data-close>닫기</button></div><div class="share-body install-body"><button class="button primary" id="native-install" type="button" hidden>이 기기에 설치</button><h3>안드로이드</h3><p>Chrome에서 오른쪽 위 ⋮ 메뉴를 열고 ‘설치 및 바로가기 만들기’에서 ‘설치’를 누르세요. 기기에 따라 ‘홈 화면에 추가’로 표시돼요.</p><h3>아이폰</h3><p>Safari에서 공유 버튼을 누르고 ‘홈 화면에 추가’를 선택하세요. ‘웹 앱으로 열기’가 보이면 켠 뒤 ‘추가’를 누르세요.</p><p class="edit-note">카카오톡 안에서 설치 메뉴가 보이지 않으면 Chrome이나 Safari로 열어 주세요.</p><p id="offline-status" class="edit-note"></p></div></dialog>
+<dialog id="install-dialog" data-install-ui aria-labelledby="install-title"><div class="editor-title"><h2 id="install-title">홈 화면에 앱 설치</h2><button class="small-button" type="button" data-close>닫기</button></div><div class="share-body install-body"><p id="install-state" role="status" hidden></p><button class="button primary" id="native-install" type="button" hidden>이 기기에 설치</button><h3>안드로이드</h3><p>Chrome에서 오른쪽 위 ⋮ 메뉴를 열고 ‘설치 및 바로가기 만들기’에서 ‘설치’를 누르세요. 기기에 따라 ‘홈 화면에 추가’로 표시돼요.</p><h3>아이폰</h3><p>Safari에서 공유 버튼을 누르고 ‘홈 화면에 추가’를 선택하세요. ‘웹 앱으로 열기’가 보이면 켠 뒤 ‘추가’를 누르세요.</p><p class="edit-note">카카오톡 안에서 설치 메뉴가 보이지 않으면 Chrome이나 Safari로 열어 주세요.</p><div id="install-rooms" hidden><h3>가족방 알림도 받을 때</h3><p>휴대폰에서 사용할 방을 열고 그 방을 홈 화면에 추가하세요.</p><p><a class="manual-link" href="https://haru-care-notebook-xtcv4bm.mr-kim4.chatgpt.site/family?install=1">부모님 가족방 설치 안내</a> · <a class="manual-link" href="https://haru-care-notebook-xtcv4bm.mr-kim4.chatgpt.site/family?view=helper&amp;install=1">이모님 방 설치 안내</a></p></div><p id="offline-status" class="edit-note"></p></div></dialog>
 <dialog id="import-dialog" data-install-ui aria-labelledby="import-title"><div class="editor-title"><h2 id="import-title">받은 링크 열기</h2><button class="small-button" type="button" data-close>닫기</button></div><form id="import-form" class="share-body"><p>부모님이 보낸 가장 최근 링크를 붙여넣으면 홈 화면 앱에서도 그 일정이 열려요.</p><label class="field">이모님용 링크<input id="received-url" type="url" required spellcheck="false" autocomplete="off"></label><p id="import-error" class="edit-error" role="alert"></p><button class="button primary" type="submit">수첩 열기</button></form></dialog>
 <script data-install-ui>
 (function installPwa() {
@@ -1027,16 +1041,23 @@ window.careReady.then(function installEditor() {
   });
   const installed=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
   window.addEventListener('appinstalled',()=>{
-    promptEvent=null; $('install-button').hidden=true;
+    promptEvent=null;
     if (install.open) install.close();
   });
   window.careReady.then(()=>{
-    $('install-button').hidden=installed();
-    $('import-button').hidden=document.documentElement.dataset.mode==='parent';
+    $('import-button').hidden=document.documentElement.dataset.screen==='rooms'||!!window.haruFamily||document.documentElement.dataset.mode==='parent';
   });
-  $('install-button').addEventListener('click',()=>{
-    $('native-install').hidden=!promptEvent; install.showModal();
-  });
+  function openInstall() {
+    const active=installed();
+    $('install-state').hidden=!active;
+    $('install-state').textContent=active?'이 기기에서 홈 화면 앱으로 열었어요.':'';
+    $('native-install').hidden=!promptEvent||active;
+    $('install-rooms').hidden=!!window.haruFamily;
+    if (!install.open) install.showModal();
+  }
+  $('install-button').setAttribute('aria-haspopup','dialog');
+  $('install-button').addEventListener('click',event=>{event.preventDefault();openInstall();});
+  if (new URLSearchParams(location.search).get('install')==='1') openInstall();
   $('native-install').addEventListener('click',async()=>{
     const current=promptEvent;
     if (!current) return;

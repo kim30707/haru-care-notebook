@@ -25,3 +25,7 @@ export const pushDevice=sqliteTable('family_push_device',{
   user_id:text('user_id').notNull(),
   email:text('email').notNull().references(()=>member.email,{onDelete:'cascade'})
 });
+export const parentDevice=sqliteTable('family_parent_device',{
+  endpoint:text('endpoint').primaryKey(),user_id:text('user_id').notNull(),email:text('email').notNull(),
+  p256dh:text('p256dh').notNull(),auth:text('auth').notNull()
+});

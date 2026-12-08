@@ -24,7 +24,6 @@ function setupCaregiverAlerts({api,openDay,shortDay,pull,state}) {
     const first=state().unread?.[0];
     if (first) openRequest(first.id);
   });
-  setupDeviceAlerts(api,state().owner);
   return {render(snapshot) {
     const unread=snapshot.unread||[],first=unread[0],count=snapshot.unreadCount||0;
     const key=JSON.stringify([unread,count]);
@@ -54,18 +53,22 @@ function setupCaregiverAlerts({api,openDay,shortDay,pull,state}) {
   }};
 }
 
-function setupDeviceAlerts(api,preview) {
-  const status=document.getElementById('notify-status'),button=document.getElementById('notify-toggle');
+function setupDeviceAlerts(api,person) {
+  const isParent=person.role==='parent',preview=person.owner&&!isParent;
+  const prefix=isParent?'parent-notify':'notify',room=isParent?'부모님 가족방':'이모님 방';
+  const label=isParent?'사진·영상 알림':'휴대폰 알림';
+  const status=document.getElementById(prefix+'-status'),button=document.getElementById(prefix+'-toggle');
+  if (isParent) document.getElementById('parent-notify').hidden=false;
   if (preview) { status.textContent='미리보기에서도 새 부탁은 화면에 떠요. 휴대폰 알림은 초대받은 이모님 계정으로 켜 주세요.';return; }
   const ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
   if (ios&&!matchMedia('(display-mode: standalone)').matches&&!navigator.standalone) {
-    status.textContent='아이폰에서는 Safari로 이모님 방을 열고 공유 메뉴에서 홈 화면에 추가한 뒤, 그 아이콘으로 열어 알림을 켜 주세요.';return;
+    status.textContent='아이폰에서는 Safari로 '+room+'을 열고 홈 화면에 추가한 뒤, 그 아이콘에서 알림을 켜 주세요.';return;
   }
   if (!isSecureContext||!('Notification' in window)||!('PushManager' in window)||!('serviceWorker' in navigator)) {
-    status.textContent='이 브라우저에서는 이모님 방을 열어 두면 알림이 떠요. 휴대폰 알림은 지원하는 브라우저에서 켤 수 있어요.';return;
+    status.textContent=room+'을 열어 두면 새 소식이 표시돼요. 휴대폰 알림은 지원하는 브라우저에서 켜 주세요.';return;
   }
   let registration,applicationKey,subscription=null,working=false;
-  const change=(method,endpoint)=>api('/api/device-alerts',{method,headers:{'X-Haru-Action':'family','Content-Type':'application/json'},body:JSON.stringify({endpoint})});
+  const change=(method,data)=>api('/api/device-alerts',{method,headers:{'X-Haru-Action':'family','Content-Type':'application/json'},body:JSON.stringify(data)});
   async function prepare() {
     const [reg,config]=await Promise.all([
       navigator.serviceWorker.register('/family-notifications.js',{scope:'/family',updateViaCache:'none'}),
@@ -88,8 +91,9 @@ function setupDeviceAlerts(api,preview) {
   function show(message) {
     const denied=Notification.permission==='denied';
     button.hidden=denied;button.disabled=working;
-    button.textContent=subscription?'휴대폰 알림 끄기':'휴대폰 알림 켜기';
-    status.textContent=message||(denied?'브라우저의 이 사이트 알림 권한을 허용한 뒤 다시 열어 주세요.':subscription?'이 기기로 새 부탁 알림을 받아요.':'알림을 켜면 이모님 방을 닫아도 부모님의 새 부탁을 받을 수 있어요.');
+    button.textContent=label+(subscription?' 끄기':' 켜기');
+    status.textContent=message||(denied?'브라우저의 이 사이트 알림 권한을 허용한 뒤 다시 열어 주세요.':subscription?(isParent?'사진이나 영상이 도착하면 이 기기에 알림이 떠요.':'이 기기로 새 부탁 알림을 받아요.'):
+      isParent?'가족방을 닫아도 알림을 받고, 누르면 이모님이 보낸 파일이 바로 열려요.':'알림을 켜면 이모님 방을 닫아도 부모님의 새 부탁을 받을 수 있어요.');
   }
   button.onclick=async()=>{
     if (working) return;
@@ -98,14 +102,14 @@ function setupDeviceAlerts(api,preview) {
     try {
       if (subscription) {
         const old=subscription;
-        await old.unsubscribe();subscription=null;
-        await change('DELETE',old.endpoint);
+        await change('DELETE',{endpoint:old.endpoint});subscription=null;
+        await old.unsubscribe();
       } else {
         const allowed=Notification.permission==='granted'?'granted':await Notification.requestPermission();
         if (allowed!=='granted') { message='휴대폰 알림은 기기에서 권한을 허용하면 켤 수 있어요.';return; }
         if (!registration) await prepare();
         const sub=await registration.pushManager.getSubscription()||await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:applicationKey});
-        await change('POST',sub.endpoint);subscription=sub;
+        await change('POST',sub.toJSON());subscription=sub;
       }
     } catch { message='휴대폰 알림 연결을 확인하지 못했어요. 인터넷과 브라우저 권한을 확인하고 다시 눌러 주세요.'; }
     finally {working=false;show(message);}
@@ -113,7 +117,10 @@ function setupDeviceAlerts(api,preview) {
   status.textContent='이 기기의 알림 설정을 확인하고 있어요.';
   prepare().then(async()=>{
     const existing=await registration.pushManager.getSubscription();
-    if (existing&&Notification.permission==='granted') { await change('POST',existing.endpoint);subscription=existing; }
+    if (existing&&Notification.permission==='granted') {
+      const registered=await change('POST',{endpoint:existing.endpoint,check:true});
+      if (registered.value.subscribed) subscription=existing;
+    }
     show();
   }).catch(()=>show('이 기기의 알림 연결을 다시 시도할 수 있어요.'));
 }

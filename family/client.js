@@ -59,6 +59,67 @@
   function notice(s,error=false) {
     const line=$('family-message'); line.className=error?'family-error':'family-message'; line.textContent=s;
   }
+  function setupParentMedia() {
+    const dialog=$('media-viewer'),file=$('viewer-file'),original=$('viewer-original'),banner=$('new-media-alert');
+    let generation=0,shownId='',bannerId='',previous=null,lastTime=0;
+    function clearFile() {
+      const video=file.querySelector('video');
+      if (video) { video.pause();video.removeAttribute('src');video.load(); }
+      file.replaceChildren();original.hidden=true;original.removeAttribute('href');
+    }
+    function clearLink() {
+      const url=new URL(location.href);
+      if (!url.searchParams.has('media')) return;
+      url.searchParams.delete('media');history.replaceState(history.state,'',url);
+    }
+    async function openFile(id) {
+      if (!/^[A-Za-z0-9_-]{1,90}$/.test(id)) return;
+      const version=++generation;
+      shownId=id;
+      if (bannerId===id) banner.hidden=true;
+      clearFile();$('viewer-title').textContent='돌봄 사진·영상';$('viewer-meta').textContent='';$('viewer-status').textContent='파일을 열고 있어요.';
+      const url=new URL(location.href);url.searchParams.set('media',id);history.replaceState(history.state,'',url);
+      if (!dialog.open) dialog.showModal();
+      try {
+        const {value}=await api('/api/media/'+encodeURIComponent(id)+'/info');
+        if (version!==generation||!dialog.open) return;
+        const video=value.mime.startsWith('video/'),source='/api/media/'+encodeURIComponent(id);
+        const item=document.createElement(video?'video':'img');
+        $('viewer-title').textContent=video?'이모님이 보낸 영상':'이모님이 보낸 사진';
+        $('viewer-meta').textContent=shortDay(value.day)+' · '+value.name;
+        if (video) {item.controls=true;item.playsInline=true;item.preload='metadata';item.setAttribute('aria-label',value.name);}
+        else item.alt=value.name;
+        item.onerror=()=>{if (version===generation) $('viewer-status').textContent='이 기기에서 미리보기를 열 수 없어요. 원본 파일을 열어 주세요.';};
+        original.href=source;original.hidden=false;$('viewer-status').textContent='';file.replaceChildren(item);item.src=source;
+      } catch (error) { if (version===generation) $('viewer-status').textContent=error.message; }
+    }
+    $('viewer-close').onclick=()=>dialog.close();
+    dialog.addEventListener('close',()=>{if (!dialog.open) { generation++;shownId='';clearFile();clearLink(); }});
+    $('new-media-open').onclick=()=>openFile(bannerId);
+    $('new-media-close').onclick=()=>{banner.hidden=true;};
+    navigator.serviceWorker?.addEventListener('message',event=>{
+      const data=event.data;
+      if (data?.type==='open-care-media'&&typeof data.id==='string'&&/^[A-Za-z0-9_-]{1,90}$/.test(data.id)) {
+        openFile(data.id);event.ports?.[0]?.postMessage(data.id);
+      }
+    });
+    const initial=new URL(location.href).searchParams.get('media');
+    if (initial) openFile(initial);
+    return {openFile,render(state) {
+      const recent=state.recentMedia||[];
+      if (previous) {
+        const fresh=recent.find(item=>item.created>=lastTime&&!previous.has(item.id)&&item.id!==shownId);
+        if (fresh) {
+          bannerId=fresh.id;
+          $('new-media-text').textContent=fresh.mime.startsWith('video/')?'이모님이 영상을 보냈어요':'이모님이 사진을 보냈어요';
+          banner.hidden=false;
+        }
+        if (!recent.some(item=>item.id===bannerId)) banner.hidden=true;
+      }
+      previous=new Set(recent.map(item=>item.id));
+      lastTime=Math.max(lastTime,recent[0]?.created||0);
+    }};
+  }
   function initNews() {
     const news=$('family-news');
     $('helper-desk').innerHTML=`<section class="quick-send" aria-labelledby="send-title">
@@ -135,6 +196,10 @@
       finally {sendingFiles=false;showQueue();}
     });
     $('media-grid').addEventListener('click',async event=>{
+      const mediaLink=event.target.closest('a[data-open-media]');
+      if (mediaLink&&alerts?.openFile&&!event.ctrlKey&&!event.metaKey&&!event.shiftKey&&!event.altKey) {
+        event.preventDefault();alerts.openFile(mediaLink.dataset.openMedia);return;
+      }
       const b=event.target.closest('button[data-media]');if (!b||!confirm('이 파일을 가족방에서 삭제할까요?')) return;
       b.disabled=true;
       try { await mutate('/api/media/'+b.dataset.media,'DELETE',{}); notice('파일을 삭제했어요.'); }
@@ -185,7 +250,8 @@
       $('media-grid').innerHTML=media.filter(m=>supported(m.mime)).map(m=>{
         const url='/api/media/'+encodeURIComponent(m.id),name=escape(m.name);
         const visual=m.mime.startsWith('video/')?`<video controls preload="metadata" playsinline aria-label="${name}" src="${url}"></video>`:`<img loading="lazy" src="${url}" alt="${name}">`;
-        return `<figure class="media-card">${visual}<figcaption><a href="${url}" target="_blank" rel="noopener">${name}</a> · ${(m.size/1024/1024).toLocaleString('ko-KR',{maximumFractionDigits:1})}MB</figcaption>${m.canDelete?`<button type="button" class="small-button" data-media="${escape(m.id)}">파일 삭제</button>`:''}</figure>`;
+        const link=isParent?`<a href="/family?media=${encodeURIComponent(m.id)}" data-open-media="${escape(m.id)}">${name}</a>`:`<a href="${url}" target="_blank" rel="noopener">${name}</a>`;
+        return `<figure class="media-card">${visual}<figcaption>${link} · ${(m.size/1024/1024).toLocaleString('ko-KR',{maximumFractionDigits:1})}MB</figcaption>${m.canDelete?`<button type="button" class="small-button" data-media="${escape(m.id)}">파일 삭제</button>`:''}</figure>`;
       }).join('') || `<p class="next-empty">${current?'아직 첨부한 사진이나 영상이 없어요.':'파일을 불러오고 있어요.'}</p>`;
     }
   }
@@ -195,7 +261,8 @@
     attach(openDay) {
       initNews(); attached=true;
       $('family-strip').querySelector('strong').textContent=snapshot.role==='parent'?'부모님 가족방':snapshot.owner?'이모님 방 · 부모님 미리보기':'이모님 방';
-      if (snapshot.role==='helper') alerts=setupCaregiverAlerts({api,openDay,shortDay,pull:()=>pull(true),state:()=>snapshot});
+      alerts=snapshot.role==='parent'?setupParentMedia():setupCaregiverAlerts({api,openDay,shortDay,pull:()=>pull(true),state:()=>snapshot});
+      setupDeviceAlerts(api,snapshot);
       if(snapshot.owner) { const a=$('role-switch');a.hidden=false;a.href=helperPreview?'/family':'/family?view=helper';a.textContent=helperPreview?'부모님 화면으로':'이모님 화면 미리보기'; }
       window.addEventListener('online',updateVisible);
       window.addEventListener('offline',()=>{connected=false;connection('오프라인 · 다시 연결하면 갱신돼요.');});
