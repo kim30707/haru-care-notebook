@@ -9,6 +9,7 @@
   const supported=type=>type?.startsWith('image/')||type?.startsWith('video/');
   let snapshot=null,day='',etag='',loadNumber=0,inFlight=false,attached=false,connected=false;
   let visibleDay='',requestsKey='',mediaKey='',pendingUploads=[];
+  let alerts=null, sendingFiles=false;
   const drafts=new Map();
   function connection(text) { if ($('family-status')) $('family-status').textContent=text; }
   async function api(path,options={}) {
@@ -60,13 +61,23 @@
   }
   function initNews() {
     const news=$('family-news');
+    $('helper-desk').innerHTML=`<section class="quick-send" aria-labelledby="send-title">
+      <div class="news-head"><h3 id="send-title">부모님께 사진·영상 보내기</h3><span id="send-day" class="journal-hint"></span></div>
+      <form id="media-form"><div class="file-choices">
+        <label class="button file-choice">사진 찍기<input id="camera-file" type="file" accept="image/*" capture="environment"></label>
+        <label class="button file-choice">앨범에서 선택<input type="file" id="media-files" multiple accept="image/*,video/*,.heic,.heif,.mov"></label></div>
+        <p class="file-summary" id="media-queue" aria-live="polite"></p>
+        <button class="button primary" id="media-send" type="submit" disabled>부모님께 보내기</button>
+        <button class="button" type="button" id="clear-media" hidden>선택 취소</button>
+      </form><p id="upload-status" class="journal-status" role="status"></p></section>
+      <details id="unread-box" class="helper-settings" hidden><summary id="unread-label"></summary><ul id="unread-list" class="unread-list"></ul></details>
+      <details id="notify-settings" class="helper-settings"><summary>휴대폰 알림 설정</summary>
+      <p class="notify-note" id="notify-status" role="status"></p><button id="notify-toggle" class="button" type="button" hidden>휴대폰 알림 켜기</button></details>`;
     news.innerHTML=`<p id="family-message" class="family-message" role="status"></p>
-      <section class="news-card" aria-labelledby="request-title"><div class="news-head"><h3 id="request-title">부모님 부탁</h3><span id="request-count" class="next-empty"></span></div>
+      <section class="news-card" aria-labelledby="request-title"><div class="news-head"><h3 id="request-title" tabindex="-1">부모님 부탁</h3><span id="request-count" class="next-empty"></span></div>
       <ul id="request-list" class="news-list"></ul><form id="request-form" hidden><label class="field">이 날짜에 부탁할 내용<textarea id="request-text" rows="2" maxlength="300" placeholder="예: 미술 수업 뒤 작품 가방을 챙겨 주세요." required></textarea></label><button class="button primary" id="request-add">부탁 보내기</button></form></section>
       <section class="news-card" aria-labelledby="media-title"><div class="news-head"><h3 id="media-title">돌봄 사진·영상</h3><span id="media-count" class="next-empty"></span></div>
-      <form id="media-form" hidden><label class="field">첨부할 사진·영상<input type="file" id="media-files" multiple accept="image/*,video/*,.heic,.heif,.mov"></label>
-      <p class="journal-hint">사진은 파일당 10MB, 영상은 25MB까지 올릴 수 있어요.</p><button class="button primary" id="media-send" disabled>선택한 파일 올리기</button></form>
-      <p id="upload-status" class="journal-status" role="status"></p><div id="media-grid" class="media-grid"></div></section>
+      <div id="media-grid" class="media-grid"></div></section>
       <details class="journal" id="members-box" hidden><summary>이모님 연결 관리</summary><p class="journal-hint">이모님 이메일을 허용한 뒤, 이 사이트의 공유 메뉴에서도 같은 이메일을 보기 권한으로 초대해 주세요.</p><ul id="members-list" class="news-list"></ul><form id="members-form"><label class="field">이모님 이메일<input id="member-email" type="email" required maxlength="254"></label><button class="button" type="submit">이메일 허용</button></form></details>`;
     $('members-form').addEventListener('submit',async e=>{
       e.preventDefault(); const field=$('member-email'),button=e.target.querySelector('button');button.disabled=true;
@@ -98,26 +109,30 @@
       try { await mutate(dayPath(date,'requests/'+task.id),remove?'DELETE':'PATCH',remove?{}:{confirmed:!task.confirmed}); notice(remove?'부탁을 삭제했어요.':'확인 상태를 저장했어요.'); }
       catch(error) { notice(error.message,true); } finally { b.disabled=false; }
     });
-    $('media-files').addEventListener('change',()=>{
-      pendingUploads=[...$('media-files').files].map(file=>({file,id:crypto.randomUUID(),day:visibleDay}));
-      $('media-send').disabled=!pendingUploads.length; $('upload-status').textContent='';
-    });
+    function chooseFiles(event) {
+      if (pendingUploads.length && pendingUploads[0].day!==visibleDay) pendingUploads=[];
+      for (const file of event.target.files) pendingUploads.push({file,id:crypto.randomUUID(),day:visibleDay});
+      event.target.value='';$('upload-status').textContent='';showQueue();
+    }
+    $('camera-file').addEventListener('change',chooseFiles);
+    $('media-files').addEventListener('change',chooseFiles);
+    $('clear-media').addEventListener('click',()=>{pendingUploads=[];$('upload-status').textContent='';showQueue();});
     $('media-form').addEventListener('submit',async event=>{
-      event.preventDefault(); const btn=$('media-send'),input=$('media-files'),line=$('upload-status');
-      if (!pendingUploads.length) return;
-      btn.disabled=true;input.disabled=true;
-      const total=pendingUploads.length;
+      event.preventDefault();const line=$('upload-status');
+      if (sendingFiles||!pendingUploads.length) return;
+      const total=pendingUploads.length, sentDay=pendingUploads[0].day;
+      sendingFiles=true;showQueue();
       try {
         while (pendingUploads.length) {
           const {file,id,day:date}=pendingUploads[0];
           if (file.size>(file.type.startsWith('image/')?10:25)*1024*1024) throw Error(file.name+' 파일이 너무 커요. 파일을 다시 선택해 주세요.');
           line.textContent=(total-pendingUploads.length+1)+'/'+total+' 전송 중 · '+file.name;
           await mutate(dayPath(date,'media/'+id),'PUT',file,{'X-Haru-Name':encodeURIComponent(file.name)});
-          pendingUploads.shift();
+          pendingUploads.shift();showQueue();
         }
-        input.value='';line.textContent=total+'개 파일을 올렸어요.';
-      } catch(error) { line.textContent=error.message+' 남은 파일 '+pendingUploads.length+'개'; }
-      finally {input.disabled=false;btn.disabled=!pendingUploads.length;}
+        line.textContent=shortDay(sentDay)+' 사진·영상 '+total+'개를 부모님 가족방에 보냈어요.';
+      } catch(error) { line.textContent=shortDay(sentDay)+' 전송 중 · '+error.message+' 남은 파일 '+pendingUploads.length+'개'; }
+      finally {sendingFiles=false;showQueue();}
     });
     $('media-grid').addEventListener('click',async event=>{
       const b=event.target.closest('button[data-media]');if (!b||!confirm('이 파일을 가족방에서 삭제할까요?')) return;
@@ -126,12 +141,21 @@
       catch(error) { notice(error.message,true); b.disabled=false; }
     });
   }
+  function shortDay(date) { return Number(date.slice(5,7))+'월 '+Number(date.slice(8))+'일'; }
+  function showQueue() {
+    $('media-queue').textContent=pendingUploads.length?'선택한 파일 '+pendingUploads.length+'개 · '+pendingUploads.map(u=>u.file.name).join(', '):'사진은 10MB, 영상은 25MB까지 보낼 수 있어요.';
+    $('media-send').disabled=sendingFiles||!pendingUploads.length;$('clear-media').hidden=!pendingUploads.length;$('clear-media').disabled=sendingFiles;
+    $('camera-file').disabled=sendingFiles;$('media-files').disabled=sendingFiles;
+  }
   function renderNews(date,show) {
     const news=$('family-news');news.hidden=!show;
     if (!attached || !snapshot) return;
     const current=snapshot.day===date,requests=current?snapshot.requests:[],media=current?snapshot.media:[];
     const isParent=snapshot.role==='parent',pending=requests.filter(t=>!t.confirmed).length;
-    const tab=document.querySelector('[data-scope="news"]'); if (tab) { tab.textContent=pending?'가족 소식 '+pending:'가족 소식'; tab.setAttribute('aria-label','가족 소식, 미확인 부탁 '+pending+'개'); }
+    const pendingTotal=isParent?pending:(snapshot.unreadCount||0);
+    const tab=document.querySelector('[data-scope="news"]'); if (tab) { tab.textContent=pendingTotal?'가족 소식 '+pendingTotal:'가족 소식'; tab.setAttribute('aria-label','가족 소식, 미확인 부탁 '+pendingTotal+'개'); }
+    $('helper-desk').hidden=!show||isParent;
+    if (alerts) alerts.render(snapshot);
     if (!show) return;
     $('members-box').hidden=!isParent;
     const memberList=JSON.stringify(snapshot.members||[]);
@@ -141,9 +165,10 @@
     }
     if (visibleDay!==date) {
       visibleDay=date;$('request-text').value=drafts.get(date)?.text||''; notice('');
-      if (!$('media-files').disabled) { pendingUploads=[];$('media-files').value='';$('media-send').disabled=true;$('upload-status').textContent=''; }
+      if (!sendingFiles) { pendingUploads=[];$('upload-status').textContent='';showQueue(); }
     }
-    $('request-form').hidden=!isParent||!current; $('media-form').hidden=isParent||!current;
+    $('send-day').textContent=shortDay(date);
+    $('request-form').hidden=!isParent||!current; $('media-form').hidden=!current;
     $('request-count').textContent=current?'확인 '+(requests.length-pending)+'/'+requests.length:'불러오는 중';
     $('media-count').textContent=current?media.length+'개':'';
     const rk=JSON.stringify([current,isParent,requests]);
@@ -167,8 +192,10 @@
   window.haruFamily={
     get state(){return snapshot;},
     async start(date) { day=date;connection('연결 중');await pull(true); },
-    attach() {
+    attach(openDay) {
       initNews(); attached=true;
+      $('family-strip').querySelector('strong').textContent=snapshot.role==='parent'?'부모님 가족방':snapshot.owner?'이모님 방 · 부모님 미리보기':'이모님 방';
+      if (snapshot.role==='helper') alerts=setupCaregiverAlerts({api,openDay,shortDay,pull:()=>pull(true),state:()=>snapshot});
       if(snapshot.owner) { const a=$('role-switch');a.hidden=false;a.href=helperPreview?'/family':'/family?view=helper';a.textContent=helperPreview?'부모님 화면으로':'이모님 화면 미리보기'; }
       window.addEventListener('online',updateVisible);
       window.addEventListener('offline',()=>{connected=false;connection('오프라인 · 다시 연결하면 갱신돼요.');});

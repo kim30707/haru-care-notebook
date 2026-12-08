@@ -20,3 +20,8 @@ export const change=sqliteTable('family_change',{
   id:integer('id').primaryKey(),revision:integer('revision').notNull()
 },t=>[check('single_family_change',sql`${t.id}=1`)]);
 export const member=sqliteTable('family_member',{email:text('email').primaryKey()});
+export const pushDevice=sqliteTable('family_push_device',{
+  endpoint:text('endpoint').primaryKey(),
+  user_id:text('user_id').notNull(),
+  email:text('email').notNull().references(()=>member.email,{onDelete:'cascade'})
+});

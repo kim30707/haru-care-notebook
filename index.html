@@ -14,6 +14,16 @@
 <meta name="mobile-web-app-capable" content="yes">
 <title>우리집 돌봄수첩</title>
 <!-- family-runtime -->
+<script data-app-asset>
+(() => {
+  const url = new URL(location.href);
+  if (!/^https?:$/.test(url.protocol) || url.hash) return;
+  const query = url.searchParams;
+  const notebook = query.get('edit') === '1' || query.get('app') === '1' || query.get('view') === 'public';
+  const publicRoot = !document.querySelector('script[data-family-runtime]') && /\/(?:index\.html)?$/.test(url.pathname);
+  if (query.get('home') === '1' || (publicRoot && !notebook)) document.documentElement.dataset.screen = 'rooms';
+})();
+</script>
 <style>
 :root{color-scheme:light;--ink:#203d36;--muted:#566a62;--forest:#174d44;--accent:#c96536;--line:#d9e1d9;--paper:#fffefa;--mint:#e9f3eb;--bg:#f4f5ef;font-family:"Inter","Apple SD Gothic Neo","Malgun Gothic","Noto Sans CJK KR",system-ui,sans-serif}
 *{box-sizing:border-box}
@@ -174,14 +184,49 @@ legend{padding:0 .3rem;font-weight:700}
 .news-list{display:grid;gap:.55rem;margin:.6rem 0;padding:0;list-style:none}.news-row{display:flex;align-items:center;justify-content:space-between;gap:.55rem;padding:.55rem .7rem;border:1px solid var(--line);border-radius:.65rem}.news-row>div{min-width:0}.news-row p,.journal textarea{white-space:pre-wrap}.news-row small{display:block;color:var(--muted);font-size:.88rem}.news-tools{margin-top:.6rem}.news-card{margin-top:.65rem}.media-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr));gap:.7rem;margin-top:.75rem}.media-card{min-width:0;margin:0;padding:.55rem;border:1px solid var(--line);border-radius:.7rem}.media-card img,.media-card video{display:block;width:100%;height:10rem;object-fit:contain;border-radius:.45rem;background:#e8ede7}.media-card figcaption{font-size:.9rem;padding-top:.45rem}.media-card a{color:var(--forest)}.media-card .small-button{margin-top:.3rem}.news-card input[type=file]{max-width:100%;display:block;margin:.6rem 0}.private-login{display:inline-flex;align-items:center;color:var(--forest)}
 @media(max-width:600px){html[data-family] .scope{grid-template-columns:repeat(4,minmax(0,1fr))}html[data-family] .scope .chip{padding-inline:.15rem;font-size:.91rem}.focus-panel,.journal,.news-card{padding:.73rem .85rem}.family-entry{padding:.6rem .8rem}.family-entry small{font-size:.85rem}.pickup-detail{padding-bottom:.25rem}.media-grid{grid-template-columns:1fr}.media-card img,.media-card video{height:auto;max-height:18rem}}
 @media print{.family-entry,.family-strip,.child-filter,.journal-actions,.pickup-check{display:none}}
+.room-home{display:none;max-width:52rem;margin:auto;padding:clamp(1.55rem,6vw,4.5rem) 1.25rem 2rem}
+html[data-screen=rooms] .room-home{display:block}
+html[data-screen=rooms] #book-main,html[data-screen=rooms] .mast-actions{display:none}
+.room-home h1{font-size:clamp(1.85rem,5vw,3rem);line-height:1.18;letter-spacing:-.065em}
+.room-intro{margin:.65rem 0 1.5rem;color:var(--muted)}
+.room-links{display:grid;gap:.75rem}
+.room-card{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:1rem;border:1px solid #c9d6cb;border-radius:1.1rem;padding:1rem 1.25rem;background:var(--paper);color:var(--ink);text-decoration:none}
+.room-card:hover{border-color:#648977;box-shadow:0 3px 12px #25473712}
+.room-card strong,.room-card small{display:block}.room-card strong{font-size:1.24rem;letter-spacing:-.035em}.room-card small{margin-top:.13rem;font-size:1rem;color:var(--muted)}
+.room-parent{background:#184c40;color:#fffdf2;border-color:#184c40}.room-parent small{color:#e2eee4}
+.room-mark{width:3.15rem;height:3.15rem;display:grid;place-items:center;border-radius:.9rem;background:#dcebdc;font-size:1.55rem}.room-helper .room-mark{background:#f8e4cd}.room-public .room-mark{background:#e4ebf2}
+.room-share{display:flex;align-items:center;gap:.65rem;flex-wrap:wrap;margin:1.1rem 0}.room-share input{max-width:100%;width:25rem}
+.room-return{display:inline-flex;min-height:2.75rem;align-items:center;gap:.4rem;color:var(--forest);font-size:1rem;font-weight:700;text-underline-offset:.22rem}
+.room-return::before{content:"";width:.95rem;height:.95rem;background:linear-gradient(currentColor,currentColor) 0 0/40% 40%,linear-gradient(currentColor,currentColor) 100% 0/40% 40%,linear-gradient(currentColor,currentColor) 0 100%/40% 40%,linear-gradient(currentColor,currentColor) 100% 100%/40% 40%;background-repeat:no-repeat}
+.room-nav{margin:-.45rem 0 .35rem}.room-alert,.quick-send{border:1px solid #b7cebd;background:#f1f7ef;border-radius:.95rem;padding:.8rem 1rem;margin:0 0 .7rem}
+.room-alert{background:#fff2da;border-color:#e8d2a6}.room-alert p{margin:.25rem 0 .45rem;white-space:pre-wrap}
+.quick-send h3{font-size:1.12rem}.file-choices{display:flex;gap:.45rem;flex-wrap:wrap;margin:.55rem 0}.file-choice{position:relative;display:inline-flex;align-items:center;cursor:pointer;min-height:2.95rem;border:1px solid #a8bdad}.file-choice input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}.file-choice:focus-within{outline:3px solid #c26714;outline-offset:2px}.file-choice:has(input:disabled){opacity:.55}
+.room-alert:not([hidden]){position:fixed;z-index:6;right:max(.75rem,env(safe-area-inset-right));top:max(.75rem,env(safe-area-inset-top));width:min(24rem,calc(100% - 1.5rem));max-height:80vh;overflow:auto;box-shadow:0 5px 24px #28362533}
+.helper-settings{margin:.3rem 0 .7rem}.helper-settings summary{cursor:pointer;min-height:2.75rem;padding:.55rem .1rem;font-weight:650}
+.file-summary,.notify-note{font-size:.93rem;color:var(--muted);margin:.4rem 0}.unread-list{margin:.35rem 0 0;padding:0;list-style:none}.unread-list button{text-align:left;white-space:pre-wrap;margin:.1rem 0;width:100%}.unread-list small{display:block;color:var(--muted)}
+@media(max-width:600px){.room-home{padding:1.8rem 1rem}.room-card{padding:.9rem;gap:.8rem}.room-mark{height:2.75rem;width:2.75rem}.room-intro{margin-bottom:1.2rem}}
+@media print{.room-nav,.room-share{display:none}}
 </style>
 </head>
 <body>
 <header class="mast"><div class="wrap"><div class="brand"><span class="book-icon" aria-hidden="true"></span>우리집 돌봄수첩</div><div class="mast-actions"><div id="controls" class="controls"></div><button class="button" id="open-tools" type="button" aria-haspopup="dialog">더보기</button></div></div></header>
-<main class="wrap">
+<main class="room-home" id="room-hub" data-app-asset aria-labelledby="room-title">
+  <h1 id="room-title">어느 방을 열까요?</h1>
+  <p class="room-intro">가족방과 이모님 방은 허용된 계정으로 이용해요.</p>
+  <nav class="room-links" aria-label="돌봄수첩 방 선택">
+    <a class="room-card room-parent" id="open-family" href="https://haru-care-notebook-xtcv4bm.mr-kim4.chatgpt.site/family"><span class="room-mark" aria-hidden="true">🏡</span><span><strong>부모님 가족방</strong><small>일정과 규칙을 바꾸고, 부탁을 남기거나 사진을 봐요.</small></span></a>
+    <a class="room-card room-helper" id="open-helper" href="https://haru-care-notebook-xtcv4bm.mr-kim4.chatgpt.site/family?view=helper"><span class="room-mark" aria-hidden="true">🧺</span><span><strong>이모님 방</strong><small>부모님 말씀을 확인하고, 사진과 영상을 보내요.</small></span></a>
+    <a class="room-card room-public" id="open-public" href="?view=public"><span class="room-mark" aria-hidden="true">📖</span><span><strong>공개 앱</strong><small>로그인 없이 기본 일정과 생활 규칙을 살펴봐요.</small></span></a>
+  </nav>
+  <div class="room-share"><button class="button" id="copy-room-home" type="button">시작 주소 복사</button><span id="room-copy-status" role="status"></span><input id="room-share-url" hidden readonly aria-label="공유할 시작 주소"></div>
+</main>
+<main class="wrap" id="book-main">
+<nav class="room-nav" aria-label="시작 화면"><a class="room-return" id="room-return" href="https://kim30707.github.io/haru-care-notebook/">방 선택</a></nav>
 <p id="offline-line" class="offline-line" role="status" hidden></p>
 <a id="family-entry" class="family-entry" href="https://haru-care-notebook-xtcv4bm.mr-kim4.chatgpt.site/family" data-app-asset><span><strong>우리 집 가족방</strong><small>규칙·부탁을 바로 전하고 돌봄 사진·영상을 봐요.</small></span><b>가족방 열기</b></a>
 <div id="family-strip" class="family-strip" hidden data-family-runtime><strong>비공개 가족방</strong><span class="family-status" id="family-status" role="status"></span><a id="role-switch" class="family-anchor" hidden></a></div>
+<section id="parent-alert" class="room-alert" hidden data-family-runtime aria-label="새 부탁 알림"><strong>부모님이 새 부탁을 남겼어요</strong><p id="parent-alert-text" role="alert"></p><button type="button" class="button" id="parent-alert-open">부탁 보기</button> <button type="button" class="button" id="parent-alert-close">닫기</button></section>
+<div id="helper-desk" hidden data-family-runtime></div>
 <section class="week" aria-label="돌봄 달력">
   <div class="week-top"><div><p id="month" class="month"></p><h1 id="week-heading">이번 주 일정</h1></div><nav class="week-nav" aria-label="주 이동"><button type="button" data-move="-7">지난주</button><button type="button" class="today" data-move="today">오늘</button><button type="button" data-move="7">다음 주</button></nav></div>
   <div id="days" class="days" role="group" aria-label="요일 선택"></div>
@@ -275,12 +320,38 @@ legend{padding:0 .3rem;font-weight:700}
       !/^\d{4}-\d{2}-\d{2}$/.test(data.savedOn) || new Date(data.savedOn+'T12:00:00Z').toISOString().slice(0,10)!==data.savedOn) throw Error('unrecognized notebook');
     return data;
   }
-  window.careShare={home,snapshot,pack,unpack,validSharedBook};
+  function connectFamily(link,getBook) {
+    link.addEventListener('click',async event=>{
+      if (event.metaKey||event.ctrlKey||event.shiftKey||event.altKey) return;
+      let book;
+      try { book=getBook(); } catch { return; }
+      if (!validSharedBook(book)) return;
+      event.preventDefault();
+      const target=new URL(link.href);
+      try {
+        const day=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Seoul'}).format(new Date());
+        const shared=new URL(await pack(snapshot(book,day)));
+        target.hash=shared.hash.replace('#care=','#import=');
+      } catch { /* Large notebooks remain available in their original editor. */ }
+      location.assign(target.href);
+    });
+  }
+  window.careShare={home,snapshot,pack,unpack,validSharedBook,connectFamily};
 })();
 </script>
 <script id="view-script">
 window.careReady=(async function installView() {
   'use strict';
+  if (document.documentElement.dataset.screen==='rooms') {
+    document.title='방 선택 · 우리집 돌봄수첩';
+    if (!window.haruFamily) window.careShare.connectFamily(document.getElementById('open-family'),()=>JSON.parse(localStorage.getItem('kr.harucare.notebook.v1')));
+    document.getElementById('copy-room-home').addEventListener('click',async()=>{
+      const url=window.careShare.home,field=document.getElementById('room-share-url'),label=document.getElementById('room-copy-status');
+      try { await navigator.clipboard.writeText(url); field.hidden=true; label.textContent='시작 주소를 복사했어요.'; }
+      catch { field.value=url;field.hidden=false;field.focus();field.select();label.textContent='선택된 주소를 복사해 주세요.'; }
+    });
+    return;
+  }
   let seed = JSON.parse(document.getElementById('seed').textContent);
   const OWNER_KEY = 'kr.harucare.notebook.v1';
   const VIEWER_KEY=OWNER_KEY+'.last-viewer';
@@ -352,6 +423,7 @@ window.careReady=(async function installView() {
   const onWeb=location.protocol==='https:'||location.protocol==='http:';
   const openedAsApp=query.get('app')==='1'||matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
   const live=window.haruFamily && !seed.viewer && !fragment.startsWith('#care=') ? window.haruFamily : null;
+  if (onWeb && !seed.viewer) $('room-return').href=live?'/?home=1':'./?home=1';
   let importedBook=null;
   if (live) {
     document.documentElement.dataset.family='true';
@@ -370,7 +442,8 @@ window.careReady=(async function installView() {
     }
     seed={viewer:live.state.role==='helper',book:live.state.book};
   }
-  const restore=!live && onWeb && !fragment && !seed.viewer && query.get('edit')!=='1' && openedAsApp;
+  const publicView=query.get('view')==='public';
+  const restore=!live && onWeb && !fragment && !seed.viewer && !publicView && query.get('edit')!=='1' && openedAsApp;
   const lastRole=restore ? read(ROLE_KEY) : null;
   const resumeOwner=restore && (lastRole==='parent'||(!lastRole && location.hostname.endsWith('.chatgpt.site')));
   if (restore && !resumeOwner) {
@@ -380,7 +453,7 @@ window.careReady=(async function installView() {
     } catch { /* A fresh installation can open the received link from the toolbar. */ }
   }
   const githubViewer=location.hostname.endsWith('.github.io') && query.get('edit')!=='1' && !resumeOwner;
-  if (!live && !seed.viewer && (fragment || githubViewer || (restore && !resumeOwner))) {
+  if (!live && !seed.viewer && (fragment || publicView || githubViewer || (restore && !resumeOwner))) {
     if (!fragment || fragment==='#care=basic') {
       const basic=defaults(); basic.id='haru-basic-v1'; basic.children.forEach((c,i)=>{c.id='basic-child-'+i;});
       seed={viewer:true,basic:true,book:basic};
@@ -395,7 +468,7 @@ window.careReady=(async function installView() {
     }
   }
   document.documentElement.dataset.mode=seed.viewer?'viewer':'parent';
-  if (onWeb && !live) {
+  if (onWeb && !live && !publicView) {
     write(ROLE_KEY,seed.viewer?'viewer':'parent');
     if (fragment && seed.viewer && !seed.basic) write(VIEWER_KEY,JSON.stringify(seed));
   }
@@ -436,6 +509,7 @@ window.careReady=(async function installView() {
   let lastToday = today();
   let selected = lastToday;
   let scope = live && location.pathname.startsWith('/family') ? 'news' : 'all';
+  if (live && query.get('notice')==='1' && live.state.role==='helper' && live.state.unread?.length) selected=live.state.unread[0].day;
   let childFilter='';
   const seoulClock=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Seoul',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
   const nowTime=()=>seoulClock.format(new Date());
@@ -639,7 +713,10 @@ window.careReady=(async function installView() {
     const news=document.createElement('button'); news.type='button'; news.className='chip'; news.dataset.scope='news'; news.dataset.familyRuntime=''; news.textContent='가족 소식';
     $('bar-today').before(news);
     window.addEventListener('family-update',()=>{ if (live.state.book) book=live.state.book; render(); });
-    live.attach();
+    live.attach(date=>{
+      selected=date;scope='news';render();
+      const title=$('request-title');title?.focus({preventScroll:true});title?.scrollIntoView({block:'center'});
+    });
     if (!live.state.book) {
       const banner=document.createElement('div');banner.className='focus-panel';banner.dataset.familyRuntime='';
       const message=document.createElement('p');message.textContent=seed.viewer?'부모님이 가족방에 시간표를 저장하면 여기에 표시돼요.':'이 기기의 일정과 생활 규칙을 가족방에 저장할 수 있어요.';
@@ -652,13 +729,7 @@ window.careReady=(async function installView() {
       const hide=()=>{if(live.state.book){banner.remove();window.removeEventListener('family-update',hide);}};window.addEventListener('family-update',hide);
     }
   } else if (!seed.viewer && $('family-entry')) {
-    $('family-entry').addEventListener('click',async event=>{
-      if (event.metaKey||event.ctrlKey||event.shiftKey||event.altKey) return;
-      event.preventDefault(); const target=new URL($('family-entry').href);
-      try { const shared=new URL(await window.careShare.pack(window.careShare.snapshot(book,today()))); target.hash=shared.hash.replace('#care=','#import='); }
-      catch { /* A large local book is still available on this device. */ }
-      location.assign(target.href);
-    });
+    window.careShare.connectFamily($('family-entry'),()=>book);
   }
   if (seed.viewer) {
     document.title='이모님용 우리집 돌봄수첩';
@@ -875,6 +946,7 @@ window.careReady.then(function installEditor() {
     const doc=document.documentElement.cloneNode(true);
     doc.querySelectorAll('[data-owner-only],[data-app-asset],[data-install-ui],[data-family-runtime]').forEach(node=>node.remove());
     delete doc.dataset.family;
+    doc.querySelector('#room-return').href=window.careShare.home;
     for (const id of ['controls','days','month','counter','timeline','date-label','toast','storage-warning','next-lines','child-filter','journal-note','journal-output','journal-status','offline-line']) doc.querySelector('#'+id).replaceChildren();
     doc.querySelector('#journal').open=false;
     doc.querySelector('#journal-manual').hidden=true;
@@ -990,7 +1062,7 @@ window.careReady.then(function installEditor() {
   });
   for (const d of [install,importer]) d.querySelector('[data-close]').addEventListener('click',()=>d.close());
   const staticHost=location.hostname.endsWith('.github.io')||['localhost','127.0.0.1'].includes(location.hostname);
-  if (staticHost && 'serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(()=>{
+  if (staticHost && !window.haruFamily && 'serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(()=>{
     $('offline-status').textContent='오프라인 준비가 끝나지 않았어요. 연결된 상태에서 앱을 한 번 더 열어 주세요.';
   });
 })();

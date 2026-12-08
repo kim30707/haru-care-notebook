@@ -74,7 +74,7 @@ async function identity(request,env) {
   requireValue(env.HARU_PARENT_EMAIL,503,'가족방 권한을 준비하고 있어요.');
   const owner=email.toLowerCase()===env.HARU_PARENT_EMAIL.trim().toLowerCase();
   if (!owner) requireValue(await env.DB.prepare('SELECT email FROM family_member WHERE email=?').bind(email.trim().toLowerCase()).first(),403,'부모님이 허용한 이모님 이메일로 열어 주세요.');
-  return {who,owner,role:owner && request.headers.get('X-Haru-View')!=='helper'?'parent':'helper'};
+  return {who,email:email.trim().toLowerCase(),owner,role:owner && request.headers.get('X-Haru-View')!=='helper'?'parent':'helper'};
 }
 function parent(role) { requireValue(role==='parent',403,'부모님이 변경할 수 있어요.'); }
 const bump=db=>db.prepare('INSERT INTO family_change(id,revision) VALUES(1,1) ON CONFLICT(id) DO UPDATE SET revision=revision+1');
@@ -89,11 +89,18 @@ async function state(request,db,date,person) {
     db.prepare('SELECT id,text,confirmed FROM family_request WHERE day=? ORDER BY created,id').bind(date),
     db.prepare('SELECT id,mime,name,size,author,created FROM family_media WHERE day=? ORDER BY created DESC,id').bind(date)
   ];
-  if (person.role==='parent') queries.push(db.prepare('SELECT email FROM family_member ORDER BY email'));
-  const [version,book,facts,tasks,media,members]=await db.batch(queries);
+  const isParent=person.role==='parent';
+  queries.push(isParent?db.prepare('SELECT email FROM family_member ORDER BY email'):
+    db.prepare('SELECT id,day,text,created,COUNT(*) OVER () AS total FROM family_request WHERE confirmed=0 ORDER BY created DESC,id DESC LIMIT 25'));
+  const [version,book,facts,tasks,media,extra]=await db.batch(queries);
   const current=version.results[0]?.revision??0,record=book.results[0];
   return json({day:date,role:person.role,owner:person.owner,book:record?JSON.parse(record.content):null,bookRev:record?.revision??0,
-    facts:Object.fromEntries(facts.results.map(f=>[f.key,f.value])),requests:tasks.results,members:members?.results.map(m=>m.email),media:media.results.map(({author,...m})=>({...m,canDelete:person.role==='parent'||author===person.who}))},200,
+    facts:Object.fromEntries(facts.results.map(f=>[f.key,f.value])),requests:tasks.results,
+    members:isParent?extra.results.map(m=>m.email):undefined,
+    unread:isParent?undefined:extra.results.map(({total,...item})=>item),
+    unreadCount:isParent?undefined:(extra.results[0]?.total||0),
+    alertUser:isParent?undefined:person.who,
+    media:media.results.map(({author,...m})=>({...m,canDelete:isParent||author===person.who}))},200,
     {ETag:'"'+[date,current,person.role].join('.')+'"'});
 }
 async function saveBook(request,db,role) {
@@ -121,7 +128,8 @@ async function saveFact(request,db,date) {
   requireValue(!journal || result.meta.changes===1,409,'다른 기기에서 돌봄일지가 바뀌었어요. 내용을 확인한 뒤 다시 저장해 주세요.');
   return json({saved:true});
 }
-async function changeRequest(request,db,date,task,person) {
+async function changeRequest(request,env,ctx,date,task,person) {
+  const db=env.DB;
   const data=await readJSON(request); let op;
   if (request.method==='POST') {
     parent(person.role);requireValue(id(data.id)&&str(data.text,300)&&data.text.trim(),400,'부탁할 내용을 입력해 주세요.');
@@ -134,6 +142,24 @@ async function changeRequest(request,db,date,task,person) {
   }
   const [r]=await db.batch([op,bump(db)]);
   requireValue(request.method==='POST'||r.meta.changes===1,404,'이 부탁은 지워졌어요.');
+  if (request.method==='POST' && r.meta.changes===1) ctx.waitUntil(pushToHousehold(env).catch(()=>console.warn('Family notification dispatch unavailable')));
+  return json({saved:true});
+}
+async function deviceAlerts(request,env,person) {
+  requireValue(person.role==='helper',403,'이모님 방에서 알림을 설정해 주세요.');
+  if (request.method==='GET') {
+    requireValue(env.HARU_PUSH_VAPID,503,'휴대폰 알림을 준비하고 있어요.');
+    return json({key:publicPushKey(JSON.parse(env.HARU_PUSH_VAPID))});
+  }
+  requireValue(!person.owner,403,'초대받은 이모님 계정에서 휴대폰 알림을 켜 주세요.');
+  const {endpoint}=await readJSON(request);
+  requireValue(pushEndpoint(endpoint),400,'이 브라우저의 휴대폰 알림 주소를 등록할 수 없어요.');
+  if (request.method==='DELETE') {
+    await env.DB.prepare('DELETE FROM family_push_device WHERE endpoint=? AND user_id=?').bind(endpoint,person.who).run();
+  } else {
+    requireValue(env.HARU_PUSH_VAPID,503,'휴대폰 알림을 준비하고 있어요.');
+    await env.DB.prepare('INSERT INTO family_push_device(endpoint,user_id,email) VALUES(?,?,?) ON CONFLICT(endpoint) DO UPDATE SET user_id=excluded.user_id,email=excluded.email').bind(endpoint,person.who,person.email).run();
+  }
   return json({saved:true});
 }
 async function upload(request,env,date,uploadId,person,ctx) {
@@ -194,6 +220,7 @@ export async function familyAPI(request,env,ctx) {
     if (!['GET','HEAD'].includes(method)) requireValue(request.headers.get('Origin')===url.origin && request.headers.get('X-Haru-Action')==='family',403,'가족방 화면에서 다시 시도해 주세요.');
     if (path==='/api/state'&&method==='GET') return await state(request,env.DB,dateKey(url.searchParams.get('date')),person);
     if (path==='/api/book'&&method==='PUT') return await saveBook(request,env.DB,person.role);
+    if (path==='/api/device-alerts' && ['GET','POST','DELETE'].includes(method)) return await deviceAlerts(request,env,person);
     if (path==='/api/members'&&['POST','DELETE'].includes(method)) {
       parent(person.role);const data=await readJSON(request);
       requireValue(str(data.email,254) && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email),400,'이메일 주소를 확인해 주세요.');
@@ -206,7 +233,7 @@ export async function familyAPI(request,env,ctx) {
     if (m) {
       const date=dateKey(m[1]),kind=m[2],item=m[3];
       if (kind==='facts'&&!item&&method==='PUT') return await saveFact(request,env.DB,date);
-      if (kind==='requests'&&((!item&&method==='POST')||(item&&['PATCH','DELETE'].includes(method)))) return await changeRequest(request,env.DB,date,item,person);
+      if (kind==='requests'&&((!item&&method==='POST')||(item&&['PATCH','DELETE'].includes(method)))) return await changeRequest(request,env,ctx,date,item,person);
       if (kind==='media'&&item&&method==='PUT') return await upload(request,env,date,item,person,ctx);
     }
     m=/^\/api\/media\/([A-Za-z0-9_-]{1,90})$/.exec(path);
