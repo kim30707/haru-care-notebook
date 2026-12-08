@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>돌봄수첩 모바일 디자인 시안</title>
+<meta name="claude:search" content="가상 예시 데이터로 만든 육아 돌봄 일정 수첩의 휴대폰 화면 시안입니다. 요일을 누르고 하루 전체와 규칙만 보기를 바꾸며 TV 규칙을 체크하고, 더보기에서 앱 설치·링크 공유·오프라인 표시를 미리 볼 수 있습니다. 초록색 주간 막대, 카드형 단계 목록, 하단 고정 조작 막대로 구성되어 있고 할 일 체크리스트 앱과 비슷합니다.">
+<style>
+:root{--ink:#203d36;--muted:#566a62;--forest:#174d44;--accent:#c96536;--line:#d9e1d9;--paper:#fffefa;--mint:#e9f3eb;--bg:#f4f5ef;--w:390px;font-family:"Inter","Apple SD Gothic Neo","Malgun Gothic","Noto Sans CJK KR",system-ui,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:#e3e6de;color:var(--ink);line-height:1.5;word-break:keep-all;overflow-wrap:anywhere}
+button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none}
+:focus-visible{outline:3px solid #c26714;outline-offset:2px}
+h1,h2,h3,p{margin:0}[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head>
+<body>
+
+<style>
+.tb{width:min(100% - 2rem,52rem);margin:1rem auto .8rem;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.5rem 1rem}
+.tb h1{font-size:1.05rem;letter-spacing:-.03em}
+.tb .tag{display:inline-block;margin-left:.5rem;padding:.1rem .55rem;border-radius:.45rem;background:#fff0d4;color:#644821;font-size:.8rem;font-weight:700}
+.tb .ws{display:flex;gap:.3rem;align-items:center;font-size:.85rem;color:var(--muted)}
+.tb .ws button{min-height:2.5rem;min-width:3.2rem;border:1px solid #c3cdc1;border-radius:.6rem;background:var(--paper);font-weight:650}
+.tb .ws button[aria-pressed=true]{background:var(--forest);color:#fff;border-color:var(--forest)}
+@media(max-width:440px){.tb{display:none}}
+</style>
+<header class="tb"><h1>돌봄수첩 모바일 디자인 시안<span class="tag">가상 예시</span></h1>
+<div class="ws" role="group" aria-label="화면 폭 미리보기">화면 폭
+<button type="button" data-w="320" aria-pressed="false">320</button><button type="button" data-w="360" aria-pressed="false">360</button><button type="button" data-w="390" aria-pressed="true">390</button></div></header>
+
+<style>
+.phone{position:relative;width:var(--w);max-width:100%;height:min(820px,calc(100dvh - 7.5rem));min-height:560px;margin:0 auto 1.5rem;display:flex;flex-direction:column;background:var(--bg);border:1px solid #bcc6ba;border-radius:28px;overflow:hidden;box-shadow:0 10px 40px #1f3b3330}
+@media(max-width:440px){body{background:var(--bg)}.phone{width:100%;height:100dvh;min-height:0;margin:0;border:0;border-radius:0;box-shadow:none}}
+.demo{flex:none;height:1.4rem;line-height:1.4rem;background:#fff0d4;color:#644821;font-size:.75rem;font-weight:700;text-align:center}
+.hd{flex:none;display:flex;align-items:center;justify-content:space-between;gap:.5rem;padding:.35rem .7rem;min-height:3.25rem;background:var(--paper);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:.45rem;font-weight:800;font-size:1.05rem;letter-spacing:-.05em;white-space:nowrap}
+.bk{position:relative;flex:none;width:1.3rem;height:1.55rem;border-radius:3px 5px 5px 3px;background:var(--forest);box-shadow:inset 3px 0 #76a18c}
+.bk:before{content:"";position:absolute;left:6px;right:3px;top:6px;border-top:2px solid #f5e3b7}
+.more{min-height:2.75rem;padding:.3rem .8rem;border:1px solid #cbd8ce;border-radius:.68rem;background:var(--paper);font-weight:650;font-size:.92rem}
+.off{flex:none;padding:.45rem .8rem;background:#fff0d4;color:#644821;font-size:.86rem;font-weight:650}
+.wk{flex:none;background:var(--forest);color:#fffdf3;padding:.5rem .6rem .65rem;border-radius:0 0 1.1rem 1.1rem}
+.wk-top{display:flex;align-items:center;justify-content:space-between;gap:.4rem;margin-bottom:.4rem}
+.range{font-size:.9rem;font-weight:700;color:#e8f1e6;white-space:nowrap}
+.wk-top .nav{display:flex;gap:.3rem}
+.wk-top .nav button{min-height:2.75rem;padding:0 .55rem;border:1px solid #63877a;border-radius:.6rem;color:#f8fff8;font-size:.84rem;font-weight:650;white-space:nowrap}
+.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:.22rem}
+.day{display:grid;justify-items:center;align-content:center;gap:.05rem;min-height:3.4rem;padding:.2rem 0;border-radius:.62rem;color:#f8fcf1;background:#2b5e52}
+.day .dow{font-size:.82rem}.day .num{position:relative;font-size:1.2rem;font-weight:720;line-height:1.15;font-variant-numeric:tabular-nums}
+.day[aria-pressed=true]{color:#2d3728;background:#ffdc9e;box-shadow:inset 0 -3px #e5ad62}
+.day.is-today .num:after{content:"";position:absolute;top:3px;right:-7px;width:5px;height:5px;border-radius:50%;background:currentColor}
+.scroll{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:.6rem .7rem 1rem}
+.nudge{display:flex;align-items:center;gap:.4rem;margin-bottom:.6rem;padding:.2rem .2rem .2rem .75rem;border-radius:.75rem;background:#e2eadf;font-size:.88rem}
+.nudge span{flex:1}.nudge button{min-height:2.75rem;padding:0 .6rem;font-weight:700;color:var(--forest);text-decoration:underline;text-underline-offset:.2em}
+.nudge .x{min-width:2.75rem;font-size:1.2rem;text-decoration:none;color:var(--muted)}
+.dh{display:flex;align-items:flex-end;justify-content:space-between;gap:.5rem;margin:.2rem .1rem .6rem}
+.dl{font-size:.88rem;font-weight:650;color:var(--muted)}
+.dh h2{font-size:1.4rem;line-height:1.3;letter-spacing:-.055em}
+.pill{flex:none;padding:.3rem .65rem;border-radius:2rem;background:#edf3e9;border:1px solid #dbe6d7;font-size:.85rem;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.pill.done{background:var(--forest);border-color:var(--forest);color:#fff}
+.tl{list-style:none;margin:0;padding:0}
+.stage{margin-bottom:.6rem;background:var(--paper);border:1px solid var(--line);border-radius:1rem;overflow:hidden;box-shadow:0 2px 6px #263e3410}
+.sh{display:flex;align-items:center;gap:.55rem;padding:.55rem .8rem;background:#f7e9cc}
+.stage[data-step=drop] .sh{background:#e5edf2}.stage[data-step=pickup] .sh{background:#f6e4d8}.stage[data-step=class] .sh{background:#ece8f4}.stage[data-step=bath] .sh{background:#dcefeb}
+.sh .ic{width:2rem;height:2rem;display:grid;place-items:center;font-size:1.1rem;border-radius:.6rem;background:#ffffff80}
+.sh h3{font-size:1.05rem;letter-spacing:-.035em}
+.sb{display:grid;gap:.4rem;padding:.5rem .6rem .65rem}
+.ev{display:grid;grid-template-columns:4.3rem minmax(0,1fr);gap:.5rem;align-items:baseline;min-height:2.6rem;padding:.2rem .2rem}
+.t{font-size:1.12rem;font-weight:700;line-height:1.2;font-variant-numeric:tabular-nums}
+.t small{display:block;margin-top:.1rem;font-size:.78rem;font-weight:600;color:var(--muted)}
+.t.none{color:var(--muted);font-weight:500}
+.w{display:flex;flex-wrap:wrap;align-items:center;gap:.2rem .45rem}
+.nm{padding:.13rem .55rem;border-radius:.45rem;background:#e6efe5;color:#335648;font-size:.88rem;font-weight:650}
+.nm.k1{background:#f8e8db;color:#754b33}.nm.k2{background:#e8e8f6;color:#4d4a72}
+.fa{font-size:.92rem;color:var(--muted)}
+.rule{display:flex;align-items:flex-start;gap:.75rem;min-height:3.5rem;padding:.75rem .8rem;border:1px solid #dce3d7;border-radius:.8rem;background:#f7f8f2;font-size:1rem;line-height:1.5;cursor:pointer}
+.rule:has(input:checked){background:var(--mint);border-color:#99bba3}
+.rule input{flex:none;appearance:none;-webkit-appearance:none;width:1.75rem;height:1.75rem;margin:.05rem 0 0;border:2px solid #7f9a8a;border-radius:.5rem;background:#fff;cursor:pointer}
+.rule input:checked{border-color:var(--forest);background:var(--forest) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/80% no-repeat}
+.rule small{display:block;margin-top:.15rem;font-size:.85rem;color:var(--muted)}
+.rule .ok{display:none;color:var(--forest);font-weight:700}
+.rule input:checked~span .ok{display:inline}
+.empty{padding:1.2rem .5rem;text-align:center;color:var(--muted)}
+</style>
+<div class="phone" id="phone">
+  <div class="demo">가상 예시 · 실제 가족 정보가 아니에요</div>
+  <header class="hd"><div class="brand"><span class="bk" aria-hidden="true"></span>우리집 돌봄수첩</div><button type="button" class="more" id="more" aria-haspopup="dialog">⋯ 더보기</button></header>
+  <div class="off" id="offline" role="status" hidden>오프라인 · 6월 1일 저장본으로 보는 중 · 체크는 계속 저장돼요</div>
+  <section class="wk" aria-label="돌봄 달력"><div class="wk-top"><p class="range" id="range"></p><div class="nav"><button type="button" data-move="-7">‹ 지난주</button><button type="button" data-move="7">다음 주 ›</button></div></div><div class="days" id="days" role="group" aria-label="요일 선택"></div></section>
+  <main class="scroll" id="scroll">
+    <div class="nudge" id="nudge"><span>홈 화면에 추가하면 아이콘 한 번으로 열려요.</span><button type="button" id="nudge-open">설치 방법</button><button type="button" class="x" id="nudge-x" aria-label="닫기">×</button></div>
+    <div class="dh"><div><p class="dl" id="dl"></p><h2 id="dh2"></h2></div><span class="pill" id="pill" aria-live="polite"></span></div>
+    <ol class="tl" id="tl"></ol>
+  </main>
+  <nav class="bar" aria-label="보기 조작"><div class="bp" aria-hidden="true"><i id="bp"></i></div><div class="row"><div class="seg" role="group" aria-label="일정 표시"><button type="button" data-scope="all" aria-pressed="true">하루 전체</button><button type="button" data-scope="rules" aria-pressed="false">규칙만</button></div><button type="button" class="tdy" id="today">오늘</button></div></nav>
+  <div class="ov" id="ov" hidden><div class="scrim" id="scrim"></div><div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="st"></div></div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</div>
+<style>
+.bar{position:relative;flex:none;background:var(--paper);border-top:1px solid var(--line);padding:.5rem .6rem calc(.5rem + env(safe-area-inset-bottom))}
+.bp{position:absolute;left:0;right:0;top:-1px;height:3px;background:#cbd9cc}.bp i{display:block;height:100%;width:0;background:var(--forest);transition:width .2s}
+.row{display:flex;gap:.45rem}
+.seg{flex:1;min-width:0;display:flex;gap:.12rem;padding:.18rem;border:1px solid #d3dcd1;border-radius:.8rem;background:#e6ebe3}
+.seg button{flex:1;min-width:0;min-height:2.9rem;border-radius:.62rem;color:#4e655a;font-size:.95rem;font-weight:650}
+.seg button[aria-pressed=true]{background:var(--paper);color:#193e32;box-shadow:0 1px 4px #203c3525}
+.tdy{flex:none;min-width:4rem;min-height:3.25rem;border-radius:.8rem;background:var(--forest);color:#fff;font-weight:700}
+.ov{position:absolute;inset:0;z-index:5}
+.scrim{position:absolute;inset:0;background:#17392d70}
+.sheet{position:absolute;left:0;right:0;bottom:0;max-height:90%;overflow-y:auto;overscroll-behavior:contain;background:var(--paper);border-radius:1.2rem 1.2rem 0 0;padding:.3rem .9rem calc(1rem + env(safe-area-inset-bottom));animation:up .2s ease-out}
+@keyframes up{from{transform:translateY(40px);opacity:.4}}
+.sheet .top{display:flex;align-items:center;justify-content:space-between;gap:.5rem;position:sticky;top:0;z-index:1;background:var(--paper);padding:.35rem 0 .2rem}
+.sheet h2{font-size:1.2rem;letter-spacing:-.04em}
+.sb2{min-height:2.75rem;padding:0 .8rem;border:1px solid var(--line);border-radius:.62rem;background:var(--paper);font-weight:650;font-size:.92rem}
+.gt{margin:.8rem 0 .3rem;font-size:.82rem;font-weight:700;color:var(--muted)}
+.li{display:flex;align-items:center;justify-content:space-between;gap:.5rem;width:100%;min-height:3.25rem;margin-bottom:.4rem;padding:.6rem .85rem;border:1px solid #dce3d7;border-radius:.8rem;background:#f7f8f2;font-weight:650;text-align:left;text-decoration:none;color:inherit}
+.li small{font-weight:500;color:var(--muted)}
+.sw{flex:none;width:3rem;height:1.75rem;border-radius:2rem;background:#b9c6bc;position:relative;transition:background .15s}
+.sw:after{content:"";position:absolute;top:3px;left:3px;width:1.3rem;height:1.3rem;border-radius:50%;background:#fff;transition:transform .15s}
+.sw[aria-checked=true]{background:var(--forest)}.sw[aria-checked=true]:after{transform:translateX(1.25rem)}
+.sheet p.n{margin:.2rem 0 .7rem;font-size:.92rem;color:var(--muted)}
+.sheet h3{margin:.8rem 0 .15rem;font-size:1rem}
+.fld{display:grid;gap:.28rem;margin:.6rem 0;font-size:.9rem;font-weight:650}
+.fld input{width:100%;min-height:2.9rem;padding:.5rem .6rem;border:1px solid #b3c3b6;border-radius:.5rem;background:#fff;font-size:1rem;font-weight:400}
+.acts{display:flex;flex-wrap:wrap;gap:.45rem;margin:.5rem 0}
+.btn{min-height:3rem;padding:.4rem 1rem;border:1px solid #cbd8ce;border-radius:.7rem;background:var(--paper);font-weight:700}
+.btn.pri{background:var(--forest);border-color:var(--forest);color:#fff}
+.btn:disabled{opacity:.55;cursor:default}
+.st{min-height:1.4em;margin:.5rem 0;font-size:.92rem;color:var(--forest)}
+.er{min-height:1.4em;margin:.3rem 0;font-size:.92rem;color:#923e25}
+.toast{position:absolute;left:50%;bottom:5.2rem;transform:translateX(-50%);z-index:9;width:max-content;max-width:calc(100% - 1.6rem);padding:.6rem .9rem;border-radius:.7rem;background:#193f35;color:#fff;font-size:.9rem;box-shadow:0 4px 16px #1f3b3340}
+.toast:empty{display:none}
+details summary{min-height:2.75rem;display:flex;align-items:center;font-weight:650;cursor:pointer}
+</style>
+
+<script>
+(function(){
+'use strict';
+var $=function(s){return document.querySelector(s)};
+var esc=function(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
+var DN=['월','화','수','목','금','토','일'];
+var STAGES=[{id:'morning',label:'아침 준비',icon:'☀️'},{id:'drop',label:'등원',icon:'🎒'},{id:'pickup',label:'하원',icon:'🏡'},{id:'class',label:'방과 후 수업',icon:'📚'},{id:'bath',label:'샤워 시간',icon:'🫧'}];
+var PER={all:'매일',attendance:'등원하는 날',weekdays:'평일',weekend:'주말'};
+var RULES=[
+ {id:'tv-morning',stage:'morning',period:'attendance',text:'등원 준비를 다 마친 아이는 집에서 출발하기 전까지 TV를 볼 수 있어요.'},
+ {id:'tv-shower',stage:'bath',period:'weekdays',text:'한 아이가 샤워하는 동안 다른 아이는 TV를 볼 수 있어요.'}
+];
+var WE={off:true,noClass:true};
+var KIDS=[
+ {name:'첫째',w:{0:{d:'08:20',p:'15:10',l:[['피아노','15:40','16:20']]},1:{d:'08:20',p:'15:10',noClass:true},2:{d:'08:20',p:'15:10',l:[['영어','16:00','16:40']]},3:{d:'08:20',p:'15:10',l:[['수학','15:30','16:30']]},4:{d:'08:20',p:'13:30',noClass:true},5:WE,6:WE}},
+ {name:'둘째',w:{0:{d:'08:40',p:'14:30',l:[['미술','15:00','15:50']]},1:{d:'08:40',p:'',l:[['태권도','15:30','16:20']]},2:{d:'08:40',p:'14:30',noClass:true},3:{d:'08:40',p:'14:30',l:[['태권도','16:00','16:50']]},4:{d:'08:40',p:'14:30',l:[]},5:WE,6:WE}}
+];
+var TODAY=2,sel=2,scope='all',view='main',offline=false,nudge=true,checks={};
+try{var saved=JSON.parse(localStorage.getItem('mock.care.checks')||'{}');if(saved&&typeof saved==='object')checks=saved;}catch(e){}
+function persist(){try{localStorage.setItem('mock.care.checks',JSON.stringify(checks));}catch(e){}}
+function dt(n){return new Date(Date.UTC(2001,5,2+n));}
+function md(n){var d=dt(n);return (d.getUTCMonth()+1)+'월 '+d.getUTCDate()+'일';}
+function wd(n){return ((n%7)+7)%7;}
+function sched(k,d){return k.w[d]||{};}
+function active(d){return RULES.filter(function(r){
+ if(r.period==='attendance')return KIDS.some(function(k){return !sched(k,d).off;});
+ if(r.period==='all')return true;
+ return r.period==='weekdays'?d<5:d>=5;});}
+function events(d,stage){
+ var out=[];
+ KIDS.forEach(function(k,i){
+  var s=sched(k,d),b={name:k.name,i:i,at:'',until:'',title:'',status:''};
+  if(stage==='class'){
+   if(s.noClass)out.push(Object.assign({},b,{status:'수업 없음'}));
+   else if(!s.l||!s.l.length)out.push(Object.assign({},b,{status:'수업 미입력'}));
+   else s.l.forEach(function(l){out.push(Object.assign({},b,{title:l[0],at:l[1],until:l[2]}));});
+  }else if(s.off)out.push(Object.assign({},b,{status:'등·하원 없음'}));
+  else{var v=stage==='drop'?s.d:s.p;out.push(Object.assign({},b,{at:v||'',status:v?'':'시간 미입력'}));}
+ });
+ return out.sort(function(a,b){return (a.at||'99').localeCompare(b.at||'99')||a.i-b.i;});
+}
+function evHtml(d,stage){
+ return events(d,stage).map(function(e){
+  var t=e.at?'<span class="t">'+esc(e.at)+(e.until?'<small>~ '+esc(e.until)+'</small>':'')+'</span>':'<span class="t none">–</span>';
+  return '<li class="ev" style="list-style:none">'+t+'<span class="w"><span class="nm k'+(e.i%3)+'">'+esc(e.name)+'</span>'+(e.title?'<span>'+esc(e.title)+'</span>':'')+(e.status?'<span class="fa">'+esc(e.status)+'</span>':'')+'</span></li>';
+ }).join('');
+}
+var ck=function(r){return sel+'|'+r.id;};
+function ruleHtml(r){
+ return '<label class="rule"><input type="checkbox" data-rule="'+esc(r.id)+'"'+(checks[ck(r)]?' checked':'')+'><span>'+esc(r.text)+'<small>'+PER[r.period]+' 적용 <span class="ok">· ✓ 확인함</span></small></span></label>';
+}
+function counts(){var rs=active(wd(sel));return {t:rs.length,c:rs.filter(function(r){return checks[ck(r)];}).length};}
+function renderCount(){
+ var n=counts(),p=$('#pill');
+ p.hidden=!n.t;p.textContent=n.c===n.t&&n.t?'모두 확인 ✓':'확인 '+n.c+'/'+n.t;
+ p.classList.toggle('done',n.c===n.t&&n.t>0);
+ p.setAttribute('aria-label','규칙 '+n.t+'개 중 '+n.c+'개 확인');
+ $('#bp').style.width=(n.t?Math.round(n.c/n.t*100):0)+'%';
+}
+function render(){
+ var first=sel-wd(sel),last=first+6,same=dt(first).getUTCMonth()===dt(last).getUTCMonth();
+ $('#range').textContent=md(first)+' – '+(same?dt(last).getUTCDate()+'일':md(last));
+ $('#days').innerHTML=DN.map(function(nm,i){var n=first+i,t=n===TODAY;
+  return '<button type="button" class="day'+(t?' is-today':'')+'" data-date="'+n+'" aria-pressed="'+(n===sel)+'" aria-label="'+md(n)+' '+nm+'요일'+(t?', 오늘':'')+'"'+(t?' aria-current="date"':'')+'><span class="dow">'+nm+'</span><span class="num">'+dt(n).getUTCDate()+'</span></button>';}).join('');
+ var d=wd(sel),rs=active(d);
+ $('#dl').textContent=(sel===TODAY?'오늘 · ':'')+md(sel);
+ $('#dh2').textContent=DN[d]+'요일 '+(scope==='rules'?'생활 규칙':'하루 순서');
+ document.querySelectorAll('[data-scope]').forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.scope===scope));});
+ var rows=STAGES.map(function(s){
+  var m=rs.filter(function(r){return r.stage===s.id;}),has=scope==='all'&&['drop','pickup','class'].indexOf(s.id)>-1;
+  if(!m.length&&!has)return '';
+  return '<li class="stage" data-step="'+s.id+'"><div class="sh"><span class="ic" aria-hidden="true">'+s.icon+'</span><h3>'+s.label+'</h3></div><div class="sb">'+(has?'<ul style="list-style:none;margin:0;padding:0;display:grid;gap:.3rem">'+evHtml(d,s.id)+'</ul>':'')+m.map(ruleHtml).join('')+'</div></li>';
+ }).join('');
+ $('#tl').innerHTML=rows||'<li class="empty">이 요일에 등록된 규칙이 없어요.</li>';
+ $('#nudge').hidden=!nudge;
+ $('#offline').hidden=!offline;
+ renderCount();
+}
+var tt;function toast(m){clearTimeout(tt);$('#toast').textContent=m;tt=setTimeout(function(){$('#toast').textContent='';},3500);}
+$('#days').addEventListener('click',function(e){var b=e.target.closest('[data-date]');if(!b)return;sel=Number(b.dataset.date);render();var x=document.querySelector('[data-date="'+sel+'"]');if(x)x.focus({preventScroll:true});});
+document.querySelector('.wk-top').addEventListener('click',function(e){var b=e.target.closest('[data-move]');if(!b)return;sel+=Number(b.dataset.move);render();});
+$('#today').addEventListener('click',function(){sel=TODAY;render();$('#scroll').scrollTop=0;});
+document.querySelector('.seg').addEventListener('click',function(e){var b=e.target.closest('[data-scope]');if(!b)return;scope=b.dataset.scope;render();$('#scroll').scrollTop=0;});
+$('#tl').addEventListener('change',function(e){var i=e.target.closest('input[data-rule]');if(!i)return;var r=active(wd(sel)).filter(function(x){return x.id===i.dataset.rule;})[0];if(!r)return;if(i.checked)checks[ck(r)]=1;else delete checks[ck(r)];persist();renderCount();});
+$('#nudge-x').addEventListener('click',function(){nudge=false;render();});
+$('#nudge-open').addEventListener('click',function(){openSheet('install');});
+document.querySelectorAll('.ws [data-w]').forEach(function(b){b.addEventListener('click',function(){document.documentElement.style.setProperty('--w',b.dataset.w+'px');document.querySelectorAll('.ws [data-w]').forEach(function(x){x.setAttribute('aria-pressed',String(x===b));});});});
+
+var LINK='https://example.invalid/돌봄수첩#care=1z.가상예시링크';
+function sheetHtml(){
+ var back='<button type="button" class="sb2" data-act="back">‹ 뒤로</button>',close='<button type="button" class="sb2" data-act="close">닫기</button>';
+ if(view==='install')return '<div class="top">'+back+close+'</div><h2 id="st">홈 화면에 앱 설치</h2><p class="n">처음 한 번 인터넷에 연결해 열면, 다음부터 돌봄수첩 아이콘으로 열 수 있어요.</p><button class="btn pri" type="button" data-act="native-install">이 기기에 설치</button><h3>안드로이드</h3><p class="n">Chrome에서 오른쪽 위 ⋮ 메뉴를 열고 ‘설치 및 바로가기 만들기’에서 ‘설치’를 누르세요. 기기에 따라 ‘홈 화면에 추가’로 표시돼요.</p><h3>아이폰</h3><p class="n">Safari에서 공유 버튼을 누르고 ‘홈 화면에 추가’를 선택하세요. ‘웹 앱으로 열기’가 보이면 켠 뒤 ‘추가’를 누르세요.</p><p class="n">카카오톡 안에서 설치 메뉴가 보이지 않으면 Chrome이나 Safari로 열어 주세요.</p>';
+ if(view==='import')return '<div class="top">'+back+close+'</div><h2 id="st">받은 링크 열기</h2><p class="n">부모님이 보낸 가장 최근 링크를 붙여넣으면 홈 화면 앱에서도 그 일정이 열려요.</p><label class="fld">이모님용 링크<input id="rurl" type="url" spellcheck="false" autocomplete="off" placeholder="https://…#care=…"></label><p class="er" id="rerr" role="alert"></p><button class="btn pri" type="button" data-act="open-link">수첩 열기</button>';
+ if(view==='share')return '<div class="top">'+back+close+'</div><h2 id="st">이모님께 공유</h2><p class="n">링크를 받은 사람은 지금 저장된 일정과 규칙을 볼 수 있어요. 이모님과의 대화방에 보내 주세요.</p><label class="fld">이모님용 링크<input id="surl" type="text" readonly spellcheck="false" value="'+esc(LINK)+'"></label><div class="acts"><button class="btn pri" type="button" data-act="copy">링크 복사</button><button class="btn" type="button" data-act="send">링크 공유</button></div><p class="st" id="sst" role="status"></p><p class="n">일정을 바꾸면 새 링크를 보내 주세요. 날짜별 체크는 이모님이 열어 본 브라우저에 저장돼요.</p><details><summary>파일로 전달</summary><p class="n">파일을 브라우저에서 열면 오프라인에서도 수첩을 볼 수 있어요.</p><div class="acts"><button class="btn" type="button" data-act="file">파일 저장</button></div></details>';
+ return '<div class="top"><h2 id="st">더보기</h2>'+close+'</div>'+
+ '<p class="gt">앱</p><button class="li" type="button" data-view="install">홈 화면에 앱 설치<small>›</small></button><button class="li" type="button" data-view="import">받은 링크 열기<small>›</small></button>'+
+ '<p class="gt">부모님용 (이모님 화면에서는 숨겨요)</p><button class="li" type="button" data-act="edit">수첩 편집<small>›</small></button><button class="li" type="button" data-view="share">이모님께 공유<small>›</small></button>'+
+ '<p class="gt">도움말</p><a class="li" href="https://kim30707.github.io/haru-care-notebook/guide.pdf" target="_blank" rel="noopener noreferrer">사용설명서 (PDF)<small>↗</small></a>'+
+ '<p class="gt">연결 상태</p><div class="li"><span>오프라인 상태로 미리보기<br><small>'+(offline?'저장된 일정으로 보고 있어요':'온라인 · 일정이 이 기기에 저장돼 있어요')+'</small></span><button type="button" class="sw" role="switch" aria-checked="'+offline+'" aria-label="오프라인 상태로 미리보기" data-act="offline"></button></div>';
+}
+function openSheet(v){view=v||'main';$('#ov').hidden=false;drawSheet();}
+function drawSheet(){var s=$('#sheet');s.innerHTML=sheetHtml();s.scrollTop=0;var f=s.querySelector('button,a,input');if(f)f.focus({preventScroll:true});}
+function closeSheet(){$('#ov').hidden=true;$('#more').focus();}
+$('#more').addEventListener('click',function(){openSheet('main');});
+$('#scrim').addEventListener('click',closeSheet);
+document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!$('#ov').hidden)closeSheet();});
+$('#sheet').addEventListener('click',function(e){
+ var v=e.target.closest('[data-view]');if(v){view=v.dataset.view;drawSheet();return;}
+ var b=e.target.closest('[data-act]');if(!b)return;var a=b.dataset.act;
+ if(a==='close')closeSheet();
+ else if(a==='back'){view='main';drawSheet();}
+ else if(a==='edit'){closeSheet();toast('편집 화면은 지금 앱 그대로 이어져요 (시안 범위 밖)');}
+ else if(a==='native-install'){toast('시안에서는 설치되지 않아요');}
+ else if(a==='offline'){offline=!offline;render();drawSheet();$('#sheet').querySelector('[data-act="offline"]').focus();}
+ else if(a==='copy'){var i=$('#surl'),m=$('#sst');
+  var done=function(){m.textContent='링크를 복사했어요. 이모님과의 대화방에 붙여넣어 주세요.';};
+  var fail=function(){i.focus();i.select();m.textContent='선택한 주소를 복사해 이모님과의 대화방에 붙여넣어 주세요.';};
+  try{navigator.clipboard.writeText(i.value).then(done,fail);}catch(x){fail();}}
+ else if(a==='send'){$('#sst').textContent='시안에서는 공유창이 열리지 않아요. 실제 앱에서는 기기의 공유창이 열려요.';}
+ else if(a==='file'){toast('실제 앱에서는 ‘이모님용_돌봄수첩_날짜.html’이 내려받아져요');}
+ else if(a==='open-link'){var u=$('#rurl').value.trim(),er=$('#rerr');
+  if(u.indexOf('#care=')<0){er.textContent='부모님이 ‘링크 복사’로 보낸 주소 전체를 붙여넣어 주세요.';$('#rurl').focus();}
+  else{closeSheet();toast('가상 예시라 실제로 열리지 않아요');}}
+});
+render();
+})();
+</script>
+</body></html>

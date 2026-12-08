@@ -114,21 +114,69 @@ legend{padding:0 .3rem;font-weight:700}
 @media print{body{background:white}main{padding:0}.mast .controls,.week,.scope,dialog,.toast{display:none!important}.wrap{width:100%}.sheet{box-shadow:none}.stage{break-inside:avoid}}
 .manual-link{font-size:.94rem;font-weight:650;color:var(--forest);text-underline-offset:.2em}.manual-foot{margin:.95rem .2rem}.share-address{margin:.8rem 0}.share-address input{font-family:inherit}.share-status{min-height:1.4em;margin-top:.7rem;color:var(--forest);font-size:.92rem}
 .app-tools{display:flex;flex-wrap:wrap;align-items:center;gap:.3rem .7rem;margin:0 0 .7rem}.app-tools button,.app-tools a{min-height:2.6rem;display:inline-flex;align-items:center;padding:.35rem .6rem}.app-tools button{border-radius:.55rem;background:#e2eadf;font-weight:650;font-size:.92rem}.install-body h3{margin:.8rem 0 .2rem;font-size:1rem}.install-body p{margin-bottom:.65rem}
+.rule{min-height:3.6rem;align-items:center;gap:.75rem}
+.rule input{width:1.55rem;height:1.55rem;margin:0;flex-shrink:0}
+.clock{font-size:1.27rem;letter-spacing:-.025em}
+.week-nav button,.app-tools button,.small-button,.chip{min-height:2.75rem}
+@media(max-width:600px){
+  .rule{padding:.72rem .75rem;font-size:1.04rem}
+  .event{min-height:2.35rem}
+}
+#tools-dialog .app-tools{display:grid;margin:0;padding:.7rem;gap:.35rem}
+#tools-dialog .app-tools button,#tools-dialog .app-tools a{justify-content:flex-start;min-height:3rem;text-align:left;border-radius:.65rem;background:#eff4ed;color:var(--forest);padding:.55rem 1rem;text-decoration:none;font-size:1rem}
+@media(max-width:600px){
+  main{padding-bottom:calc(5.5rem + env(safe-area-inset-bottom))}
+  .scope{position:fixed;z-index:3;bottom:0;left:0;right:0;background:var(--paper);border:0;border-top:1px solid var(--line);border-radius:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.3rem;padding:.4rem .65rem calc(.4rem + env(safe-area-inset-bottom));box-shadow:0 -3px 14px #183f3110}
+  .scope .chip{min-height:3rem;font-size:.98rem}
+  .scope .chip[aria-pressed=true]{background:var(--forest);color:white;box-shadow:none}
+  .toast{bottom:calc(4.2rem + env(safe-area-inset-bottom))}
+  #tools-dialog{margin:auto 0 0;width:100%;max-width:100%;border-radius:1.1rem 1.1rem 0 0;padding-bottom:env(safe-area-inset-bottom)}
+}
+@media print{.scope{display:none}}
+.mast-actions,.heading-count,.event-detail{display:flex;align-items:center;gap:.55rem}
+.mast-actions{margin-left:auto;flex-wrap:wrap;justify-content:flex-end}
+.heading-count{gap:.65rem}
+#counter{background:#e1eddf;color:#295341;border-radius:1rem;padding:.22rem .65rem;font-size:.87rem;white-space:nowrap;font-variant-numeric:tabular-nums}
+.event{display:grid;grid-template-columns:4.9rem minmax(0,1fr);align-items:center;gap:.6rem}
+.event-detail{flex-wrap:wrap;gap:.35rem .55rem}
+.time-col{display:grid;gap:.05rem}.until,.empty-clock{color:var(--muted)}.until{font-size:.8rem}
+.rule input{width:1.75rem;height:1.75rem}.rule-done{display:none;margin-left:.45rem;color:var(--forest)}
+.rule:has(input:checked) .rule-done{display:inline}
+.scope{position:relative}.scope progress{position:absolute;left:0;top:-2px;width:100%;height:3px;margin:0;pointer-events:none}
+.jump-today{display:none}
+.offline-line{padding:.55rem .85rem;margin:0 0 .7rem;border-radius:.65rem;background:#f8e8d1;color:#63451e;font-size:.9rem}
+@media(max-width:600px){
+  .scope{position:fixed}.jump-today{display:block}
+  .week h1,.week-nav .today{display:none}.week-top{align-items:center;margin-bottom:.55rem}
+  .week{padding:.7rem .65rem .8rem}.week .month{font-size:.86rem}.week-nav button{min-height:2.75rem}
+  .day-head>div{width:100%}.heading-count{justify-content:space-between}
+  .sheet{border:0;background:transparent;box-shadow:none;border-radius:0}
+  .timeline{padding:0;display:grid;gap:.62rem}
+  .stage,.stage+.stage{border:1px solid var(--line);border-radius:.9rem;background:var(--paper);padding:.72rem .78rem;gap:.45rem .58rem}
+  .stage-body{grid-column:1/-1}.event{grid-template-columns:4.4rem minmax(0,1fr)}
+  .mast-actions{gap:.25rem}.mast-actions .button{padding-inline:.46rem}
+  :root[data-mode=viewer] .owner-stamp{font-size:.76rem}
+}
+@media(max-width:360px){
+  :root[data-mode=parent] .mast .wrap{row-gap:.3rem}
+}
+@media(prefers-reduced-motion:reduce){button:active{transform:none}}
 </style>
 </head>
 <body>
-<header class="mast"><div class="wrap"><div class="brand"><span class="book-icon" aria-hidden="true"></span>우리집 돌봄수첩</div><div id="controls" class="controls"></div></div></header>
+<header class="mast"><div class="wrap"><div class="brand"><span class="book-icon" aria-hidden="true"></span>우리집 돌봄수첩</div><div class="mast-actions"><div id="controls" class="controls"></div><button class="button" id="open-tools" type="button" aria-haspopup="dialog">더보기</button></div></div></header>
 <main class="wrap">
-<nav class="app-tools" aria-label="수첩 도구"><button type="button" id="install-button" data-install-ui hidden>앱 설치</button><button type="button" id="import-button" data-install-ui hidden>받은 링크 열기</button><a class="manual-link" id="help-link" href="https://kim30707.github.io/haru-care-notebook/guide.pdf" target="_blank" rel="noopener noreferrer">사용설명서 (PDF)</a></nav>
+<p id="offline-line" class="offline-line" role="status" hidden></p>
 <section class="week" aria-label="돌봄 달력">
   <div class="week-top"><div><p id="month" class="month"></p><h1 id="week-heading">이번 주 일정</h1></div><nav class="week-nav" aria-label="주 이동"><button type="button" data-move="-7">지난주</button><button type="button" class="today" data-move="today">오늘</button><button type="button" data-move="7">다음 주</button></nav></div>
   <div id="days" class="days" role="group" aria-label="요일 선택"></div>
 </section>
 <p id="storage-warning" hidden></p>
-<div class="day-head"><div><p id="date-label" class="date-label"></p><h2 id="day-heading">하루 순서</h2></div><div class="scope" role="group" aria-label="일정 표시"><button class="chip" data-scope="all" aria-pressed="true">하루 전체</button><button class="chip" data-scope="rules" aria-pressed="false">규칙만</button></div></div>
-<section class="sheet" aria-labelledby="day-heading"><div class="progress"><strong id="counter" aria-live="polite"></strong><progress id="progress" aria-label="선택한 날짜의 규칙 확인"></progress></div><ol id="timeline" class="timeline"></ol></section>
+<div class="day-head"><div><p id="date-label" class="date-label"></p><div class="heading-count"><h2 id="day-heading">하루 순서</h2><strong id="counter" aria-live="polite"></strong></div></div><nav class="scope" aria-label="수첩 메뉴"><progress id="progress" aria-label="선택한 날짜의 규칙 확인"></progress><button class="chip" data-scope="all" aria-pressed="true">하루 전체</button><button class="chip" data-scope="rules" aria-pressed="false">규칙만</button><button class="chip jump-today" id="bar-today" type="button">오늘</button></nav></div>
+<section class="sheet" aria-labelledby="day-heading"><ol id="timeline" class="timeline"></ol></section>
 <noscript id="fallback"><div class="fallback">날짜를 선택하고 체크를 저장하려면 이 파일을 웹 브라우저에서 열어 주세요.</div></noscript>
 </main>
+<dialog id="tools-dialog" aria-labelledby="tools-title"><div class="editor-title"><h2 id="tools-title">더보기</h2><button class="small-button" id="close-tools" type="button">닫기</button></div><nav class="app-tools" aria-label="수첩 도구"><button type="button" id="install-button" data-install-ui hidden>앱 설치</button><button type="button" id="import-button" data-install-ui hidden>받은 링크 열기</button><a class="manual-link" id="help-link" href="https://kim30707.github.io/haru-care-notebook/guide.pdf" target="_blank" rel="noopener noreferrer">사용설명서 (PDF)</a></nav></dialog>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 <script id="seed" type="application/json">{"viewer":false,"book":null}</script>
 <script id="share-format">
@@ -229,6 +277,12 @@ window.careReady=(async function installView() {
   const periods = {all:'매일', attendance:'등원하는 날', weekdays:'평일', weekend:'주말'};
   const sessionValues = new Map();
   const $ = id => document.getElementById(id);
+  const toolsDialog=$('tools-dialog');
+  $('open-tools').addEventListener('click',()=>toolsDialog.showModal());
+  $('close-tools').addEventListener('click',()=>toolsDialog.close());
+  toolsDialog.querySelector('nav').addEventListener('click',event=>{
+    if (event.target.closest('button,a')) toolsDialog.close();
+  },true);
   const escape = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
   const makeId = () => globalThis.crypto?.randomUUID?.() ?? Date.now().toString(36) + Math.random().toString(36).slice(2);
   const freshSchedule = () => ({drop:'',pickup:'',off:false,noClass:false,lessons:[]});
@@ -325,6 +379,14 @@ window.careReady=(async function installView() {
   const weekday = key => (asDate(key).getUTCDay()+6)%7;
   const monday = key => add(key,-weekday(key));
   const monthDay = key => `${asDate(key).getUTCMonth()+1}월 ${asDate(key).getUTCDate()}일`;
+  function showConnection() {
+    const line=$('offline-line');
+    line.hidden=navigator.onLine;
+    if (!line.hidden) line.textContent=seed.viewer && seed.savedOn ? '오프라인 · '+monthDay(seed.savedOn)+' 저장본을 보고 있어요.' : '오프라인 · 이 기기에 보관된 수첩을 보고 있어요.';
+  }
+  showConnection();
+  window.addEventListener('online',showConnection);
+  window.addEventListener('offline',showConnection);
   function activeRules(day, data=book) {
     return data.rules.filter(rule => {
       if (rule.period === 'attendance') return data.children.some(child => !child.week[day]?.off);
@@ -340,7 +402,7 @@ window.careReady=(async function installView() {
   }
   function ruleRow(rule) {
     const checked = read(checkKey(rule)) === '1' ? ' checked' : '';
-    return `<label class="rule"><input type="checkbox" data-rule="${escape(rule.id)}"${checked}><span>${escape(rule.text)}<small>${periods[rule.period]} 적용</small></span></label>`;
+    return `<label class="rule"><input type="checkbox" data-rule="${escape(rule.id)}"${checked}><span>${escape(rule.text)}<small>${periods[rule.period]} 적용 <b class="rule-done" aria-hidden="true">✓ 확인함</b></small></span></label>`;
   }
   function eventsFor(data,day,stage) {
     const events=[];
@@ -358,8 +420,8 @@ window.careReady=(async function installView() {
   }
   function eventList(data,day,stage) {
     return `<ul class="event-list">${eventsFor(data,day,stage).map(item => {
-      const when=item.at ? `<span class="clock">${escape(item.at)}${item.until?' – '+escape(item.until):''}</span>` : '';
-      return `<li class="event"><span class="name-tag tone-${item.index%3}">${escape(item.name)}</span>${when}${item.title?`<span>${escape(item.title)}</span>`:''}${item.status?`<span class="faint">${escape(item.status)}</span>`:''}</li>`;
+      const when=item.at ? `<span class="clock">${escape(item.at)}</span>${item.until?`<small class="until">${escape(item.until)}까지</small>`:''}` : '<span class="empty-clock" aria-hidden="true">–</span>';
+      return `<li class="event"><span class="time-col">${when}</span><span class="event-detail"><span class="name-tag tone-${item.index%3}">${escape(item.name)}</span>${item.title?`<span>${escape(item.title)}</span>`:''}${item.status?`<span class="faint">${escape(item.status)}</span>`:''}</span></li>`;
     }).join('')}</ul>`;
   }
   function renderWeek() {
@@ -378,7 +440,8 @@ window.careReady=(async function installView() {
   }
   function renderProgress() {
     const rules=activeRules(weekday(selected)), count=rules.filter(rule => read(checkKey(rule))==='1').length;
-    $('counter').textContent=`규칙 ${rules.length}개 중 ${count}개 확인`;
+    $('counter').textContent=`확인 ${count}/${rules.length}`;
+    $('counter').setAttribute('aria-label',`규칙 ${rules.length}개 중 ${count}개 확인`);
     $('progress').max=Math.max(1,rules.length);
     $('progress').value=count;
   }
@@ -408,8 +471,9 @@ window.careReady=(async function installView() {
   });
   document.querySelector('.scope').addEventListener('click',event => {
     const button=event.target.closest('[data-scope]');
-    if (button) { scope=button.dataset.scope; render(); }
+    if (button) { scope=button.dataset.scope; render(); window.scrollTo(0,0); }
   });
+  $('bar-today').addEventListener('click',()=>{ selected=today(); render(); window.scrollTo(0,0); });
   $('timeline').addEventListener('change',event => {
     const input=event.target.closest('input[data-rule]');
     if (!input) return;
